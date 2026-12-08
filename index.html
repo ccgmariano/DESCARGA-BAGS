@@ -27,6 +27,11 @@
       background-color: #f8fafc;
       color: #0f172a;
     }
+    input:disabled, select:disabled {
+      background-color: #f1f5f9;
+      color: #334155;
+      cursor: not-allowed;
+    }
     @media print {
       .no-print { display: none !important; }
       body { background: white; }
@@ -62,7 +67,7 @@
     </div>
   </header>
 
-  <!-- Navigation Tabs (Simulating the 4 access profiles) -->
+  <!-- Navigation Tabs -->
   <nav class="max-w-6xl w-full mx-auto px-4 pt-4 no-print">
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
       <button id="tab-cais" onclick="switchTab('cais')" class="tab-active border rounded-xl px-3 py-2.5 text-left transition shadow-sm">
@@ -93,16 +98,19 @@
     <!-- ==================== VIEW 1: CONFERENTE DO CAIS ==================== -->
     <section id="view-cais" class="space-y-5">
       <!-- Cabeçalho Fixo do Turno -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+      <div id="header-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 transition">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div>
+          <div class="flex flex-wrap items-center gap-2">
             <h2 class="font-bold text-slate-900 text-base">Cabeçalho Fixo do Período</h2>
-            <p class="text-xs text-slate-500">Preencha uma vez no início do turno. Os próximos lançamentos herdam estes dados automaticamente.</p>
+            <span id="header-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+              Cabeçalho destravado
+            </span>
           </div>
-          <button id="btn-lock-header" onclick="toggleHeaderLock()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition">
+          <button id="btn-lock-header" type="button" onclick="toggleHeaderLock()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition">
             Travar Cabeçalho
           </button>
         </div>
+        <p class="text-xs text-slate-500 mb-3">Preencha uma vez no início do turno. Os próximos lançamentos herdam estes dados automaticamente.</p>
 
         <div id="header-fields" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <div>
@@ -120,7 +128,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Navio</label>
-            <input type="text" id="cfg-navio" placeholder="Ex: MV ATLANTIC STAR" onchange="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <input type="text" id="cfg-navio" placeholder="Ex: MV ATLANTIC STAR" oninput="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Porão</label>
@@ -130,15 +138,22 @@
               <option value="Porão 3">Porão 3</option>
               <option value="Porão 4">Porão 4</option>
               <option value="Porão 5">Porão 5</option>
+              <option value="Porão 6">Porão 6</option>
+              <option value="Porão 7">Porão 7</option>
+              <option value="Porão 8">Porão 8</option>
+              <option value="Porão 9">Porão 9</option>
+              <option value="Porão 10">Porão 10</option>
+              <option value="Porão 11">Porão 11</option>
+              <option value="Porão 12">Porão 12</option>
             </select>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Terno</label>
-            <input type="text" id="cfg-terno" placeholder="Ex: Terno 02" onchange="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <input type="text" id="cfg-terno" placeholder="Ex: Terno 02" oninput="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Lote Padrão</label>
-            <input type="text" id="cfg-lote" placeholder="Ex: LOTE-408A" onchange="saveShiftConfig(); syncDefaultLote();" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-sky-700 uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <input type="text" id="cfg-lote" placeholder="Ex: LOTE-408A" oninput="saveShiftConfig(); syncDefaultLote();" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-sky-700 uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
           </div>
         </div>
       </div>
@@ -153,7 +168,7 @@
             <div>
               <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Placa do Caminhão *</label>
               <input type="text" id="inp-placa" maxlength="8" required placeholder="ABC1D23"
-                oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
+                oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); syncDefaultLote();"
                 class="plate-input w-full rounded-xl border-2 border-slate-300 focus:border-sky-600 px-4 py-3 text-2xl text-center text-slate-900 focus:outline-none" />
             </div>
 
@@ -171,10 +186,13 @@
               </div>
 
               <div>
-                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Lote desta Viagem</label>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-bold uppercase text-slate-600">Lote desta Viagem</label>
+                  <button type="button" onclick="syncDefaultLote(true)" class="text-[11px] font-semibold text-sky-700 hover:underline">Puxar lote</button>
+                </div>
                 <input type="text" id="inp-lote" required placeholder="LOTE-408A"
                   class="w-full rounded-xl border-2 border-slate-300 focus:border-sky-600 px-3 py-2.5 text-base font-bold uppercase text-sky-800 focus:outline-none" />
-                <p class="text-[11px] text-slate-400 mt-1.5">Preenchido pelo cabeçalho. Altere só se mudar o lote.</p>
+                <p class="text-[11px] text-slate-400 mt-1.5">Puxa o Lote Padrão automaticamente.</p>
               </div>
             </div>
 
@@ -240,7 +258,6 @@
           </button>
         </div>
 
-        <!-- Quick chips of trucks waiting at gate -->
         <div class="mt-3">
           <div class="text-[11px] font-semibold text-slate-400 uppercase mb-1.5">Placas aguardando saída no Gate:</div>
           <div id="gate-waiting-chips" class="flex flex-wrap gap-1.5"></div>
@@ -271,7 +288,6 @@
           </button>
         </div>
 
-        <!-- Quick chips of trucks in transit -->
         <div class="mt-3">
           <div class="text-[11px] font-semibold text-slate-400 uppercase mb-1.5">Placas em trânsito (já visadas pelo Gate):</div>
           <div id="destino-transit-chips" class="flex flex-wrap gap-1.5"></div>
@@ -283,10 +299,8 @@
 
     <!-- ==================== VIEW 4: RELATÓRIO DO CONFERENTE ==================== -->
     <section id="view-relatorio" class="hidden space-y-5">
-      <!-- KPI Cards -->
       <div id="report-kpis" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
 
-      <!-- Report Table -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
@@ -360,7 +374,7 @@
       document.getElementById('cfg-porao').value = cfg.porao || 'Porão 1';
       document.getElementById('cfg-terno').value = cfg.terno || '';
       document.getElementById('cfg-lote').value = cfg.lote || '';
-      syncDefaultLote();
+      syncDefaultLote(true);
     }
 
     function saveShiftConfig() {
@@ -373,25 +387,52 @@
         lote: document.getElementById('cfg-lote').value.toUpperCase()
       };
       localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(cfg));
+      syncDefaultLote(true);
       renderReport();
     }
 
-    function syncDefaultLote() {
-      const lotePadrao = document.getElementById('cfg-lote').value.toUpperCase();
-      document.getElementById('inp-lote').value = lotePadrao;
+    function syncDefaultLote(force = false) {
+      const lotePadrao = document.getElementById('cfg-lote').value.trim().toUpperCase();
+      const inpLote = document.getElementById('inp-lote');
+      if (!inpLote) return;
+      if (force || !inpLote.value.trim()) {
+        inpLote.value = lotePadrao;
+      }
+    }
+
+    function applyHeaderLockUI() {
+      const inputs = document.querySelectorAll('#header-fields input, #header-fields select');
+      inputs.forEach(el => {
+        el.disabled = headerLocked;
+      });
+
+      const btn = document.getElementById('btn-lock-header');
+      const badge = document.getElementById('header-status-badge');
+      const card = document.getElementById('header-card');
+
+      if (headerLocked) {
+        btn.textContent = 'Destravar Cabeçalho';
+        btn.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-white hover:bg-slate-700 transition';
+        badge.textContent = 'Cabeçalho está travado';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+        card.className = 'bg-white rounded-2xl shadow-sm border-2 border-emerald-400 p-4 sm:p-5 transition';
+      } else {
+        btn.textContent = 'Travar Cabeçalho';
+        btn.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition';
+        badge.textContent = 'Cabeçalho destravado';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
+        card.className = 'bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 transition';
+      }
     }
 
     function toggleHeaderLock() {
       headerLocked = !headerLocked;
-      const inputs = document.querySelectorAll('#header-fields input, #header-fields select');
-      inputs.forEach(el => el.disabled = headerLocked);
-      const btn = document.getElementById('btn-lock-header');
+      applyHeaderLockUI();
       if (headerLocked) {
-        btn.textContent = 'Destravar Cabeçalho';
-        btn.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-white hover:bg-slate-700 transition';
+        syncDefaultLote(true);
+        showToast('Cabeçalho está travado!');
       } else {
-        btn.textContent = 'Travar Cabeçalho';
-        btn.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition';
+        showToast('Cabeçalho destravado para edição.');
       }
     }
 
@@ -415,10 +456,13 @@
 
     function setQuickQty(q) {
       document.getElementById('inp-qtd').value = q;
+      syncDefaultLote();
     }
 
     function createGuia(e) {
       e.preventDefault();
+      syncDefaultLote();
+
       const placa = document.getElementById('inp-placa').value.trim().toUpperCase();
       const qtd = parseInt(document.getElementById('inp-qtd').value, 10);
       const lote = document.getElementById('inp-lote').value.trim().toUpperCase();
@@ -426,6 +470,11 @@
 
       if (placa.length < 7) {
         showToast('Informe uma placa válida (7 caracteres).');
+        return;
+      }
+
+      if (!lote) {
+        showToast('Informe ou defina o Lote Padrão no cabeçalho.');
         return;
       }
 
@@ -469,10 +518,10 @@
 
       document.getElementById('inp-placa').value = '';
       document.getElementById('inp-qtd').value = '';
-      syncDefaultLote();
+      syncDefaultLote(true);
       document.getElementById('inp-placa').focus();
 
-      showToast(`Guia ${newGuia.id} (${placa} • ${qtd} bags) emitida com sucesso!`);
+      showToast(`Guia ${newGuia.id} (${placa} • ${qtd} bags • Lote ${lote}) emitida!`);
     }
 
     function statusBadge(status) {
@@ -523,8 +572,8 @@
               ${g.placa}
             </div>
             <div>
-              <div class="font-bold text-sm text-slate-900">${g.qtd} Big Bags <span class="text-slate-400 font-normal">•</span> <span class="text-sky-700">${g.lote}</span></div>
-              <div class="text-[11px] text-slate-500">${g.id} • Cais: ${g.horaCais} ${g.horaGate && g.horaGate !== 'INTERNO' ? `• Gate: ${g.horaGate}` : ''} ${g.horaDestino ? `• Destino: ${g.horaDestino}` : ''}</div>
+              <div class="font-bold text-sm text-slate-900">${g.qtd} Big Bags <span class="text-slate-400 font-normal">•</span> <span class="text-sky-700">Lote ${g.lote}</span></div>
+              <div class="text-[11px] text-slate-500">${g.id} • ${g.porao} • Terno ${g.terno} • Cais: ${g.horaCais} ${g.horaGate && g.horaGate !== 'INTERNO' ? `• Gate: ${g.horaGate}` : ''} ${g.horaDestino ? `• Destino: ${g.horaDestino}` : ''}</div>
             </div>
           </div>
           <div>${statusBadge(g.status)}</div>
@@ -603,7 +652,7 @@
               <strong class="text-sm text-slate-900">Guia ${guia.id} • Placa ${guia.placa}</strong>
               ${statusBadge(guia.status)}
             </div>
-            <p class="text-xs text-slate-600">Esta guia já passou pelo Gate às <strong>${guia.horaGate}</strong> (${guia.agenteGate}) com <strong>${guia.qtd} big bags</strong> (${guia.lote}).</p>
+            <p class="text-xs text-slate-600">Esta guia já passou pelo Gate às <strong>${guia.horaGate}</strong> (${guia.agenteGate}) com <strong>${guia.qtd} big bags</strong> (Lote ${guia.lote}).</p>
           </div>
         `;
       }
@@ -836,8 +885,7 @@
         g.horaDestino ?? '', g.recebedorDestino ?? '', g.status, `"${(g.obsDestino || '').replace(/"/g, '""')}"`
       ].join(';'));
 
-      const csv = '﻿' + [headers.join(';'), ...rows].join('
-');
+      const csv = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -892,6 +940,7 @@
 
     // Init
     loadShiftConfig();
+    applyHeaderLockUI();
     refreshAllViews();
   </script>
 </body>
