@@ -50,7 +50,7 @@
         </div>
         <div>
           <h1 class="font-bold text-base sm:text-lg leading-tight">Controle Digital de Guias — Big Bags</h1>
-          <p class="text-xs text-slate-400">Porto de Imbituba • Fluxo Zero-Papel (Cais → Gate → Destino)</p>
+          <p id="top-clock-bar" class="text-xs text-slate-400">Porto de Imbituba • Fluxo Zero-Papel (Cais → Gate → Destino)</p>
         </div>
       </div>
 
@@ -60,9 +60,6 @@
         </button>
         <button onclick="exportCSV()" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-1.5 rounded-lg transition">
           Exportar CSV
-        </button>
-        <button onclick="resetAllData()" class="text-xs bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-800 px-3 py-1.5 rounded-lg transition">
-          Limpar Turno
         </button>
       </div>
     </div>
@@ -115,9 +112,9 @@
             Travar Cabeçalho
           </button>
         </div>
-        <p class="text-xs text-slate-500 mb-3">Preencha uma vez no início do turno. Os próximos lançamentos herdam estes dados automaticamente.</p>
+        <p class="text-xs text-slate-500 mb-3">Navio + ID Viagem identificam a operação do navio (separando múltiplas escalas no mesmo ano).</p>
 
-        <div id="header-fields" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div id="header-fields" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Data</label>
             <input type="date" id="cfg-data" onchange="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
@@ -125,15 +122,19 @@
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Período / Turno</label>
             <select id="cfg-periodo" onchange="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="01:00 - 07:00">01:00 - 07:00</option>
               <option value="07:00 - 13:00">07:00 - 13:00</option>
               <option value="13:00 - 19:00">13:00 - 19:00</option>
               <option value="19:00 - 01:00">19:00 - 01:00</option>
-              <option value="01:00 - 07:00">01:00 - 07:00</option>
             </select>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Navio</label>
-            <input type="text" id="cfg-navio" placeholder="Ex: MV ATLANTIC STAR" oninput="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <input type="text" id="cfg-navio" placeholder="Ex: PELICAN ARROW" oninput="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ID Viagem / Op.</label>
+            <input type="text" id="cfg-viagem" placeholder="Ex: V01/2026" oninput="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-indigo-700 uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Porão</label>
@@ -154,9 +155,9 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Terno</label>
-            <input type="text" id="cfg-terno" placeholder="Ex: Terno 02" oninput="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <input type="text" id="cfg-terno" placeholder="Ex: 2" oninput="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
           </div>
-          <div>
+          <div class="col-span-2 sm:col-span-1">
             <label class="block text-xs font-semibold text-slate-600 mb-1">Lote Padrão</label>
             <select id="cfg-lote-select" onchange="onCfgLoteSelectChange()" class="hidden w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 mb-1"></select>
             <input type="text" id="cfg-lote" placeholder="Ex: 3774" oninput="saveShiftConfig(); syncDefaultLote(true);" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-sky-700 uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
@@ -229,17 +230,31 @@
           </form>
         </div>
 
-        <!-- Últimas viagens emitidas no turno -->
+        <!-- Viagens do Período Selecionado (Padrão: Período Atual do Relógio) -->
         <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col">
-          <div class="flex items-center justify-between mb-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <h2 class="font-bold text-slate-900 text-base">Viagens Lançadas no Turno</h2>
-              <p class="text-xs text-slate-500">Acompanhamento em tempo real do status de cada placa</p>
+              <h2 class="font-bold text-slate-900 text-base">Guias Emitidas no Período</h2>
+              <p id="cais-filter-label" class="text-xs text-slate-500">Exibindo período atual automaticamente</p>
             </div>
             <div id="cais-counters" class="flex gap-2 text-xs font-bold"></div>
           </div>
 
-          <div id="cais-recent-list" class="space-y-2.5 overflow-y-auto max-h-[430px] pr-1"></div>
+          <!-- Seletor de Data e Período na Aba 1 -->
+          <div class="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 mb-3">
+            <input type="date" id="cais-filter-data" onchange="onCaisFilterManualChange()" class="text-xs rounded-lg border border-slate-300 px-2 py-1.5 font-medium bg-white" />
+            <select id="cais-filter-periodo" onchange="onCaisFilterManualChange()" class="text-xs rounded-lg border border-slate-300 px-2 py-1.5 font-medium bg-white">
+              <option value="01:00 - 07:00">01:00 - 07:00</option>
+              <option value="07:00 - 13:00">07:00 - 13:00</option>
+              <option value="13:00 - 19:00">13:00 - 19:00</option>
+              <option value="19:00 - 01:00">19:00 - 01:00</option>
+            </select>
+            <button type="button" onclick="resetCaisFilterToNow()" class="text-xs bg-sky-100 hover:bg-sky-200 text-sky-900 font-semibold px-2.5 py-1.5 rounded-lg transition ml-auto">
+              Período Atual
+            </button>
+          </div>
+
+          <div id="cais-recent-list" class="space-y-2.5 overflow-y-auto max-h-[410px] pr-1"></div>
         </div>
       </div>
     </section>
@@ -253,7 +268,7 @@
 
         <h2 class="font-bold text-slate-900 text-lg mb-1">Conferência & Visto de Saída</h2>
         <p class="text-xs text-slate-500 mb-4">
-          Substitui a retenção da 1ª via e o carimbo/assinatura na 2ª via. Digite a placa do caminhão na cancela para validar a carga e liberar a saída para o destino.
+          Viagens pendentes permanecem listadas aqui mesmo após a virada do turno, até receberem o visto de saída.
         </p>
 
         <div class="flex gap-2">
@@ -266,7 +281,7 @@
         </div>
 
         <div class="mt-3">
-          <div class="text-[11px] font-semibold text-slate-400 uppercase mb-1.5">Placas aguardando saída no Gate:</div>
+          <div class="text-[11px] font-semibold text-slate-400 uppercase mb-1.5">Placas aguardando saída no Gate (todos os turnos):</div>
           <div id="gate-waiting-chips" class="flex flex-wrap gap-1.5"></div>
         </div>
 
@@ -283,7 +298,7 @@
 
         <h2 class="font-bold text-slate-900 text-lg mb-1">Baixa da Guia Visada pelo Gate</h2>
         <p class="text-xs text-slate-500 mb-4">
-          Substitui a entrega da 2ª via carimbada pelo Gate. Consulte a placa para conferir o visto de saída do porto e confirmar o recebimento dos big bags.
+          Viagens em trânsito permanecem disponíveis aqui mesmo após a virada do turno, até a confirmação do recebimento.
         </p>
 
         <div class="flex gap-2">
@@ -296,7 +311,7 @@
         </div>
 
         <div class="mt-3">
-          <div class="text-[11px] font-semibold text-slate-400 uppercase mb-1.5">Placas em trânsito (já visadas pelo Gate):</div>
+          <div class="text-[11px] font-semibold text-slate-400 uppercase mb-1.5">Placas em trânsito aguardando baixa (todos os turnos):</div>
           <div id="destino-transit-chips" class="flex flex-wrap gap-1.5"></div>
         </div>
 
@@ -306,40 +321,78 @@
 
     <!-- ==================== VIEW 4: RELATÓRIO DO CONFERENTE ==================== -->
     <section id="view-relatorio" class="hidden space-y-5">
-      <div id="report-kpis" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
-
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h2 class="font-bold text-slate-900 text-base">Espelho Oficial do Conferente (Tempo Real)</h2>
-            <p id="report-subtitle" class="text-xs text-slate-500"></p>
-          </div>
-          <div class="flex gap-2 no-print">
-            <select id="filter-status" onchange="renderReport()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium">
-              <option value="ALL">Todos os Status</option>
-              <option value="AGUARDANDO_GATE">Aguardando Gate</option>
-              <option value="VISADO_EM_TRANSITO">Visado pelo Gate (Em Trânsito)</option>
-              <option value="ENTREGUE">Entregue no Destino</option>
-              <option value="DIVERGENCIA">Com Divergência</option>
-            </select>
-            <button onclick="window.print()" class="text-xs bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3 py-1.5 rounded-lg">
-              Imprimir Espelho
+      <!-- Controles de Modo do Relatório -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3 no-print">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex gap-2">
+            <button id="btn-rep-periodo" onclick="setReportMode('PERIODO')" class="text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-900 text-white transition">
+              Por Período
+            </button>
+            <button id="btn-rep-geral" onclick="setReportMode('GERAL')" class="text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              Geral da Operação (Navio / Viagem)
             </button>
           </div>
+          <button onclick="window.print()" class="text-xs bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3 py-2 rounded-xl">
+            Imprimir Espelho
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+          <!-- Seletor de Operação (Navio + Viagem) -->
+          <div class="flex items-center gap-1.5">
+            <label class="text-xs font-semibold text-slate-500">Operação:</label>
+            <select id="rep-filter-op" onchange="renderReport()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-indigo-800 bg-white"></select>
+          </div>
+
+          <!-- Filtros de Data e Período (visíveis no modo Por Período) -->
+          <div id="rep-periodo-controls" class="flex flex-wrap items-center gap-2">
+            <input type="date" id="rep-filter-data" onchange="renderReport()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium bg-white" />
+            <select id="rep-filter-periodo" onchange="renderReport()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium bg-white">
+              <option value="ALL">Todos os Períodos do Dia</option>
+              <option value="01:00 - 07:00">01:00 - 07:00</option>
+              <option value="07:00 - 13:00">07:00 - 13:00</option>
+              <option value="13:00 - 19:00">13:00 - 19:00</option>
+              <option value="19:00 - 01:00">19:00 - 01:00</option>
+            </select>
+          </div>
+
+          <!-- Filtro de Status -->
+          <select id="filter-status" onchange="renderReport()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium bg-white ml-auto">
+            <option value="ALL">Todos os Status</option>
+            <option value="AGUARDANDO_GATE">Aguardando Gate</option>
+            <option value="VISADO_EM_TRANSITO">Visado pelo Gate (Em Trânsito)</option>
+            <option value="ENTREGUE">Entregue no Destino</option>
+            <option value="DIVERGENCIA">Com Divergência</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div id="report-kpis" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+
+      <!-- Report Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="mb-4">
+          <h2 id="report-title" class="font-bold text-slate-900 text-base">Espelho Oficial do Conferente</h2>
+          <p id="report-subtitle" class="text-xs text-slate-500"></p>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="border-b-2 border-slate-200 text-slate-500 uppercase bg-slate-50">
-                <th class="py-2.5 px-3">Viagem / ID</th>
-                <th class="py-2.5 px-3">Placa</th>
-                <th class="py-2.5 px-3">Lote</th>
-                <th class="py-2.5 px-3 text-center">Qtd. Bags</th>
-                <th class="py-2.5 px-3">Emissão Cais</th>
-                <th class="py-2.5 px-3">Visto Gate (Saída)</th>
-                <th class="py-2.5 px-3">Baixa Destino</th>
-                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-2.5">Guia</th>
+                <th class="py-2.5 px-2.5">Data / Turno</th>
+                <th class="py-2.5 px-2.5">Placa</th>
+                <th class="py-2.5 px-2.5">Porão</th>
+                <th class="py-2.5 px-2.5">Terno</th>
+                <th class="py-2.5 px-2.5">Lote</th>
+                <th class="py-2.5 px-2.5 text-center">Bags</th>
+                <th class="py-2.5 px-2.5">Cais</th>
+                <th class="py-2.5 px-2.5">Gate</th>
+                <th class="py-2.5 px-2.5">Destino</th>
+                <th class="py-2.5 px-2.5">Status</th>
+                <th class="py-2.5 px-2.5 text-right no-print">Ação</th>
               </tr>
             </thead>
             <tbody id="report-table-body" class="divide-y divide-slate-100"></tbody>
@@ -350,21 +403,18 @@
 
     <!-- ==================== VIEW 5: PLANO & PROGRESSO DO NAVIO ==================== -->
     <section id="view-plano" class="hidden space-y-5">
-      <!-- Painel Geral do Navio -->
       <div id="plano-geral-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5"></div>
 
-      <!-- Progresso por Porão -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
         <h2 class="font-bold text-slate-900 text-base mb-3">Progresso por Porão</h2>
         <div id="plano-poroes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
       </div>
 
-      <!-- Progresso por Lote -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
-            <h2 class="font-bold text-slate-900 text-base">Progresso por Lote</h2>
-            <p class="text-xs text-slate-500">Acompanhamento de previsto vs. descarregado em cada lote</p>
+            <h2 class="font-bold text-slate-900 text-base">Progresso por Lote (Operação Ativa)</h2>
+            <p class="text-xs text-slate-500">Acompanhamento de previsto vs. descarregado em cada lote desta operação</p>
           </div>
           <select id="plano-filter-porao" onchange="renderPlanoView()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium">
             <option value="ALL">Todos os Porões</option>
@@ -393,19 +443,18 @@
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5 no-print">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="font-bold text-slate-900 text-base">Carregar / Gerenciar Lista de Lotes</h2>
-            <p class="text-xs text-slate-500">Importe por foto (câmera/galeria), colando texto ou cadastrando manualmente.</p>
+            <h2 class="font-bold text-slate-900 text-base">Carregar / Gerenciar Lotes desta Operação</h2>
+            <p id="plano-op-subtitle" class="text-xs text-slate-500"></p>
           </div>
           <button onclick="clearLotesPlano()" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold px-3 py-1.5 rounded-lg">
-            Limpar Lista de Lotes
+            Limpar Lotes desta Operação
           </button>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <!-- Opção 1: Foto / Câmera (OCR) -->
           <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-3">
             <div class="font-bold text-sm text-slate-900">1. Ler Lista por Foto (OCR)</div>
-            <p class="text-xs text-slate-500">Tire foto do plano de descarga ou selecione da galeria. A prévia abre para conferência e edição.</p>
+            <p class="text-xs text-slate-500">Tire foto do plano de descarga ou escolha da galeria. A prévia abre para conferência e edição.</p>
             <input type="file" id="ocr-file-input" accept="image/*" capture="environment" onchange="handleOCRFile(event)" class="hidden" />
             <button type="button" onclick="document.getElementById('ocr-file-input').click()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs py-2.5 px-3 rounded-lg transition">
               Abrir Câmera / Escolher Foto
@@ -413,7 +462,6 @@
             <div id="ocr-status" class="hidden text-xs text-sky-800 bg-sky-50 border border-sky-200 rounded-lg p-2.5 font-medium"></div>
           </div>
 
-          <!-- Opção 2: Colar Lista -->
           <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-2.5">
             <div class="font-bold text-sm text-slate-900">2. Colar Lista (Excel / WhatsApp)</div>
             <textarea id="paste-lotes-input" rows="3" placeholder="Um por linha: LOTE; PORÃO; QTD&#10;Ex:&#10;3774; Porão 5; 200&#10;3775; Porão 5; 150"
@@ -423,7 +471,6 @@
             </button>
           </div>
 
-          <!-- Opção 3: Inclusão Manual Rápida -->
           <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-2.5">
             <div class="font-bold text-sm text-slate-900">3. Adicionar Lote Manual</div>
             <div class="grid grid-cols-2 gap-2">
@@ -450,7 +497,7 @@
           </div>
         </div>
 
-        <!-- Prévia Editável de Importação (OCR ou Colar Texto) -->
+        <!-- Prévia Editável de Importação -->
         <div id="import-preview-box" class="hidden border-2 border-sky-400 bg-sky-50/40 rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -490,30 +537,179 @@
 
   </main>
 
+  <!-- ==================== MODAL DE EDIÇÃO COMPLETA DA GUIA ==================== -->
+  <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h3 class="font-bold text-slate-900 text-base">Editar Guia / Viagem</h3>
+          <p id="edit-guia-subtitle" class="text-xs text-slate-500">As alterações refletem em todas as etapas (Cais, Gate, Destino e Relatórios).</p>
+        </div>
+        <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+
+      <form onsubmit="saveEditGuia(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="edit-id" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Placa *</label>
+            <input type="text" id="edit-placa" maxlength="8" required oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')" class="plate-input w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Qtd. Big Bags *</label>
+            <input type="number" id="edit-qtd" min="1" max="100" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Lote *</label>
+            <input type="text" id="edit-lote" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold uppercase" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Tipo de Destino</label>
+            <select id="edit-tipo-destino" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium">
+              <option value="EXTERNO">Fora do Porto (Externo)</option>
+              <option value="INTERNO">Armazém Interno Porto</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Navio</label>
+            <input type="text" id="edit-navio" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">ID Viagem / Operação</label>
+            <input type="text" id="edit-viagem" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold uppercase" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Porão</label>
+            <select id="edit-porao" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium">
+              <option value="Porão 1">Porão 1</option>
+              <option value="Porão 2">Porão 2</option>
+              <option value="Porão 3">Porão 3</option>
+              <option value="Porão 4">Porão 4</option>
+              <option value="Porão 5">Porão 5</option>
+              <option value="Porão 6">Porão 6</option>
+              <option value="Porão 7">Porão 7</option>
+              <option value="Porão 8">Porão 8</option>
+              <option value="Porão 9">Porão 9</option>
+              <option value="Porão 10">Porão 10</option>
+              <option value="Porão 11">Porão 11</option>
+              <option value="Porão 12">Porão 12</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Terno</label>
+            <input type="text" id="edit-terno" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Data</label>
+            <input type="date" id="edit-data" required class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Período / Turno</label>
+            <select id="edit-periodo" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm">
+              <option value="01:00 - 07:00">01:00 - 07:00</option>
+              <option value="07:00 - 13:00">07:00 - 13:00</option>
+              <option value="13:00 - 19:00">13:00 - 19:00</option>
+              <option value="19:00 - 01:00">19:00 - 01:00</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold hover:bg-slate-50">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold">
+            Salvar Alterações
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
-    const STORAGE_KEY_GUIAS = 'imb_bigbags_guias_v1';
-    const STORAGE_KEY_CFG = 'imb_bigbags_cfg_v1';
-    const STORAGE_KEY_LOTES = 'imb_bigbags_lotes_v1';
+    const STORAGE_KEY_GUIAS = 'imb_bigbags_guias_v2';
+    const STORAGE_KEY_CFG = 'imb_bigbags_cfg_v2';
+    const STORAGE_KEY_LOTES = 'imb_bigbags_lotes_v2';
 
     let headerLocked = false;
     let previewRows = [];
+    let caisFollowsClock = true;
+    let reportMode = 'PERIODO'; // 'PERIODO' | 'GERAL'
 
-    function getTodayISO() {
-      const d = new Date();
-      return d.toISOString().split('T')[0];
+    // ==================== RELÓGIO E PERÍODO ATUAL ====================
+    function getCurrentShiftInfo() {
+      const now = new Date();
+      const h = now.getHours();
+      let d = new Date(now);
+      let periodo = '07:00 - 13:00';
+
+      if (h >= 1 && h < 7) {
+        periodo = '01:00 - 07:00';
+      } else if (h >= 7 && h < 13) {
+        periodo = '07:00 - 13:00';
+      } else if (h >= 13 && h < 19) {
+        periodo = '13:00 - 19:00';
+      } else {
+        periodo = '19:00 - 01:00';
+        if (h === 0) {
+          d.setDate(d.getDate() - 1);
+        }
+      }
+
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return { data: `${yyyy}-${mm}-${dd}`, periodo };
     }
 
     function nowTimeStr() {
-      const d = new Date();
-      return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     }
 
-    function getLotesPlano() {
+    function makeOpKey(navio, viagem) {
+      const n = (navio || 'SEM NAVIO').trim().toUpperCase();
+      const v = (viagem || 'V01').trim().toUpperCase();
+      return `${n} | ${v}`;
+    }
+
+    function getActiveOpKey() {
+      return makeOpKey(
+        document.getElementById('cfg-navio').value,
+        document.getElementById('cfg-viagem').value
+      );
+    }
+
+    function formatDateBR(iso) {
+      if (!iso || !iso.includes('-')) return iso || '-';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    // ==================== STORAGE ====================
+    function getAllLotesPlano() {
       const raw = localStorage.getItem(STORAGE_KEY_LOTES);
       return raw ? JSON.parse(raw) : [];
     }
 
-    function saveLotesPlano(list) {
+    function getLotesPlanoAtivo() {
+      const opKey = getActiveOpKey();
+      return getAllLotesPlano().filter(l => (l.opKey || opKey) === opKey);
+    }
+
+    function saveAllLotesPlano(list) {
       localStorage.setItem(STORAGE_KEY_LOTES, JSON.stringify(list));
       renderLoteSelectors();
       renderPlanoView();
@@ -537,10 +733,11 @@
       window._toastTimer = setTimeout(() => t.classList.add('hidden'), 3800);
     }
 
-    // ==================== SELETORES HÍBRIDOS DE LOTE (LISTA + MANUAL) ====================
-    function getDischargedByLote() {
+    // ==================== SELETORES HÍBRIDOS DE LOTE ====================
+    function getDischargedByLote(opKey) {
       const map = {};
       getGuias().forEach(g => {
+        if (opKey && makeOpKey(g.navio, g.viagemNavio) !== opKey) return;
         const k = (g.lote || '').toUpperCase();
         map[k] = (map[k] || 0) + g.qtd;
       });
@@ -548,8 +745,9 @@
     }
 
     function renderLoteSelectors() {
-      const lotes = getLotesPlano();
-      const discharged = getDischargedByLote();
+      const opKey = getActiveOpKey();
+      const lotes = getLotesPlanoAtivo();
+      const discharged = getDischargedByLote(opKey);
 
       const cfgSel = document.getElementById('cfg-lote-select');
       const cfgInp = document.getElementById('cfg-lote');
@@ -571,7 +769,6 @@
         return `<option value="${l.codigo}">${l.codigo} — ${l.porao} (${done}/${l.qtdPrevista})</option>`;
       }).join('') + `<option value="__MANUAL__">✏️ Digitar lote manualmente...</option>`;
 
-      // Cabeçalho
       const curCfg = cfgInp.value.trim().toUpperCase();
       cfgSel.innerHTML = optionsHtml;
       cfgSel.classList.remove('hidden');
@@ -587,7 +784,6 @@
         cfgInp.classList.add('hidden');
       }
 
-      // Lançamento da viagem
       const curInp = inpInp.value.trim().toUpperCase();
       inpSel.innerHTML = optionsHtml;
       inpSel.classList.remove('hidden');
@@ -617,7 +813,7 @@
       } else {
         inp.classList.add('hidden');
         inp.value = sel.value;
-        const found = getLotesPlano().find(l => l.codigo === sel.value);
+        const found = getLotesPlanoAtivo().find(l => l.codigo === sel.value);
         if (found && found.porao) {
           document.getElementById('cfg-porao').value = found.porao;
         }
@@ -641,21 +837,30 @@
 
     // ==================== CONFIGURAÇÃO DO TURNO ====================
     function loadShiftConfig() {
+      const nowShift = getCurrentShiftInfo();
       const raw = localStorage.getItem(STORAGE_KEY_CFG);
       const cfg = raw ? JSON.parse(raw) : {
-        data: getTodayISO(),
-        periodo: '07:00 - 13:00',
-        navio: 'MV NORDIC BULKER',
-        porao: 'Porão 2',
-        terno: 'Terno 01',
+        data: nowShift.data,
+        periodo: nowShift.periodo,
+        navio: 'PELICAN ARROW',
+        viagemNavio: `V01/${new Date().getFullYear()}`,
+        porao: 'Porão 5',
+        terno: '2',
         lote: ''
       };
-      document.getElementById('cfg-data').value = cfg.data || getTodayISO();
-      document.getElementById('cfg-periodo').value = cfg.periodo || '07:00 - 13:00';
+      document.getElementById('cfg-data').value = nowShift.data;
+      document.getElementById('cfg-periodo').value = nowShift.periodo;
       document.getElementById('cfg-navio').value = cfg.navio || '';
+      document.getElementById('cfg-viagem').value = cfg.viagemNavio || `V01/${new Date().getFullYear()}`;
       document.getElementById('cfg-porao').value = cfg.porao || 'Porão 1';
       document.getElementById('cfg-terno').value = cfg.terno || '';
       document.getElementById('cfg-lote').value = cfg.lote || '';
+
+      document.getElementById('cais-filter-data').value = nowShift.data;
+      document.getElementById('cais-filter-periodo').value = nowShift.periodo;
+      document.getElementById('rep-filter-data').value = nowShift.data;
+      document.getElementById('rep-filter-periodo').value = nowShift.periodo;
+
       renderLoteSelectors();
       syncDefaultLote(true);
     }
@@ -665,11 +870,14 @@
         data: document.getElementById('cfg-data').value,
         periodo: document.getElementById('cfg-periodo').value,
         navio: document.getElementById('cfg-navio').value.toUpperCase(),
+        viagemNavio: document.getElementById('cfg-viagem').value.toUpperCase(),
         porao: document.getElementById('cfg-porao').value,
         terno: document.getElementById('cfg-terno').value,
         lote: document.getElementById('cfg-lote').value.toUpperCase()
       };
       localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(cfg));
+      renderLoteSelectors();
+      renderPlanoView();
       renderReport();
     }
 
@@ -682,7 +890,7 @@
       if (force || !inpLote.value.trim()) {
         inpLote.value = lotePadrao;
         if (!inpSel.classList.contains('hidden')) {
-          const exists = getLotesPlano().some(l => l.codigo === lotePadrao);
+          const exists = getLotesPlanoAtivo().some(l => l.codigo === lotePadrao);
           if (exists) {
             inpSel.value = lotePadrao;
             inpLote.classList.add('hidden');
@@ -733,6 +941,41 @@
       syncDefaultLote();
     }
 
+    // ==================== FILTRO DE PERÍODO NA ABA 1 ====================
+    function onCaisFilterManualChange() {
+      caisFollowsClock = false;
+      renderCaisList();
+    }
+
+    function resetCaisFilterToNow() {
+      const nowShift = getCurrentShiftInfo();
+      caisFollowsClock = true;
+      document.getElementById('cais-filter-data').value = nowShift.data;
+      document.getElementById('cais-filter-periodo').value = nowShift.periodo;
+      renderCaisList();
+    }
+
+    function checkClockTick() {
+      const nowShift = getCurrentShiftInfo();
+      document.getElementById('top-clock-bar').textContent =
+        `Porto de Imbituba • Turno atual: ${formatDateBR(nowShift.data)} (${nowShift.periodo}) • ${nowTimeStr()}`;
+
+      if (caisFollowsClock) {
+        const curData = document.getElementById('cais-filter-data').value;
+        const curPer = document.getElementById('cais-filter-periodo').value;
+        if (curData !== nowShift.data || curPer !== nowShift.periodo) {
+          document.getElementById('cais-filter-data').value = nowShift.data;
+          document.getElementById('cais-filter-periodo').value = nowShift.periodo;
+          if (!headerLocked) {
+            document.getElementById('cfg-data').value = nowShift.data;
+            document.getElementById('cfg-periodo').value = nowShift.periodo;
+          }
+          renderCaisList();
+        }
+      }
+    }
+
+    // ==================== EMISSÃO & EDIÇÃO DE GUIA ====================
     function createGuia(e) {
       e.preventDefault();
       syncDefaultLote();
@@ -741,15 +984,13 @@
       const qtd = parseInt(document.getElementById('inp-qtd').value, 10);
       const lote = document.getElementById('inp-lote').value.trim().toUpperCase();
       const tipoDestino = document.querySelector('input[name="tipo_destino"]:checked').value;
+      const navio = document.getElementById('cfg-navio').value.trim().toUpperCase() || 'NÃO INFORMADO';
+      const viagemNavio = document.getElementById('cfg-viagem').value.trim().toUpperCase() || `V01/${new Date().getFullYear()}`;
+      const data = document.getElementById('cfg-data').value;
+      const periodo = document.getElementById('cfg-periodo').value;
 
-      if (placa.length < 7) {
-        showToast('Informe uma placa válida (7 caracteres).');
-        return;
-      }
-      if (!lote) {
-        showToast('Informe ou selecione um Lote.');
-        return;
-      }
+      if (placa.length < 7) { showToast('Informe uma placa válida (7 caracteres).'); return; }
+      if (!lote) { showToast('Informe ou selecione um Lote.'); return; }
 
       const guias = getGuias();
       const activeSamePlate = guias.find(g => g.placa === placa && g.status !== 'ENTREGUE' && g.status !== 'DIVERGENCIA');
@@ -762,9 +1003,10 @@
       const newGuia = {
         id: `IMB-${seq}`,
         seq: guias.length + 1,
-        data: document.getElementById('cfg-data').value,
-        periodo: document.getElementById('cfg-periodo').value,
-        navio: document.getElementById('cfg-navio').value.toUpperCase() || 'NÃO INFORMADO',
+        data: data,
+        periodo: periodo,
+        navio: navio,
+        viagemNavio: viagemNavio,
         porao: document.getElementById('cfg-porao').value,
         terno: document.getElementById('cfg-terno').value || 'N/I',
         lote: lote,
@@ -789,9 +1031,9 @@
       guias.unshift(newGuia);
       saveGuias(guias);
 
-      // Alerta discreto se exceder o previsto no plano
-      const planoItem = getLotesPlano().find(l => l.codigo === lote);
-      const totalLoteAgora = getDischargedByLote()[lote] || 0;
+      const opKey = makeOpKey(navio, viagemNavio);
+      const planoItem = getLotesPlanoAtivo().find(l => l.codigo === lote);
+      const totalLoteAgora = getDischargedByLote(opKey)[lote] || 0;
       if (planoItem && totalLoteAgora > planoItem.qtdPrevista) {
         showToast(`Guia ${newGuia.id} emitida! Aviso: Lote ${lote} excedeu o previsto (${totalLoteAgora}/${planoItem.qtdPrevista} bags).`);
       } else {
@@ -804,16 +1046,83 @@
       document.getElementById('inp-placa').focus();
     }
 
+    function openEditModal(guiaId) {
+      const g = getGuias().find(x => x.id === guiaId);
+      if (!g) return;
+
+      document.getElementById('edit-id').value = g.id;
+      document.getElementById('edit-guia-subtitle').textContent = `Editando ${g.id} — alterações refletem em Cais, Gate, Destino e Relatórios.`;
+      document.getElementById('edit-placa').value = g.placa;
+      document.getElementById('edit-qtd').value = g.qtd;
+      document.getElementById('edit-lote').value = g.lote;
+      document.getElementById('edit-tipo-destino').value = g.tipoDestino || 'EXTERNO';
+      document.getElementById('edit-navio').value = g.navio;
+      document.getElementById('edit-viagem').value = g.viagemNavio || `V01/${new Date().getFullYear()}`;
+      document.getElementById('edit-porao').value = g.porao;
+      document.getElementById('edit-terno').value = g.terno;
+      document.getElementById('edit-data').value = g.data;
+      document.getElementById('edit-periodo').value = g.periodo;
+
+      document.getElementById('edit-modal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.add('hidden');
+    }
+
+    function saveEditGuia(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-id').value;
+      const guias = getGuias();
+      const idx = guias.findIndex(g => g.id === id);
+      if (idx === -1) return;
+
+      const g = guias[idx];
+      const newTipo = document.getElementById('edit-tipo-destino').value;
+      const newQtd = parseInt(document.getElementById('edit-qtd').value, 10);
+
+      g.placa = document.getElementById('edit-placa').value.trim().toUpperCase();
+      g.qtd = newQtd;
+      g.lote = document.getElementById('edit-lote').value.trim().toUpperCase();
+      g.navio = document.getElementById('edit-navio').value.trim().toUpperCase();
+      g.viagemNavio = document.getElementById('edit-viagem').value.trim().toUpperCase();
+      g.porao = document.getElementById('edit-porao').value;
+      g.terno = document.getElementById('edit-terno').value.trim() || 'N/I';
+      g.data = document.getElementById('edit-data').value;
+      g.periodo = document.getElementById('edit-periodo').value;
+
+      if (newTipo !== g.tipoDestino && g.status !== 'ENTREGUE' && g.status !== 'DIVERGENCIA') {
+        g.tipoDestino = newTipo;
+        if (newTipo === 'INTERNO') {
+          g.status = 'VISADO_EM_TRANSITO';
+          g.horaGate = 'INTERNO';
+          g.agenteGate = 'Dispensado (Armazém Interno)';
+        } else {
+          g.status = 'AGUARDANDO_GATE';
+          g.horaGate = null;
+          g.agenteGate = null;
+        }
+      }
+
+      if (g.qtdRecebida !== null) {
+        g.status = g.qtdRecebida === g.qtd ? 'ENTREGUE' : 'DIVERGENCIA';
+      }
+
+      saveGuias(guias);
+      closeEditModal();
+      showToast(`Guia ${g.id} atualizada em todas as etapas!`);
+    }
+
     function statusBadge(status) {
       switch (status) {
         case 'AGUARDANDO_GATE':
-          return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Aguardando Gate</span>';
+          return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Aguardando Gate</span>';
         case 'VISADO_EM_TRANSITO':
-          return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200">Visado Gate • Em Trânsito</span>';
+          return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200">Em Trânsito</span>';
         case 'ENTREGUE':
-          return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Entregue no Destino</span>';
+          return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Entregue</span>';
         case 'DIVERGENCIA':
-          return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">Entregue c/ Divergência</span>';
+          return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">Divergência</span>';
         default:
           return status;
       }
@@ -830,9 +1139,17 @@
     }
 
     function renderCaisList() {
-      const guias = getGuias();
+      const fData = document.getElementById('cais-filter-data').value;
+      const fPeriodo = document.getElementById('cais-filter-periodo').value;
+      const guias = getGuias().filter(g => g.data === fData && g.periodo === fPeriodo);
+
       const container = document.getElementById('cais-recent-list');
       const counters = document.getElementById('cais-counters');
+      const label = document.getElementById('cais-filter-label');
+
+      label.textContent = caisFollowsClock
+        ? `Período atual: ${formatDateBR(fData)} • ${fPeriodo}`
+        : `Visualizando: ${formatDateBR(fData)} • ${fPeriodo}`;
 
       const totalBags = guias.reduce((acc, g) => acc + g.qtd, 0);
       counters.innerHTML = `
@@ -841,7 +1158,7 @@
       `;
 
       if (guias.length === 0) {
-        container.innerHTML = '<div class="text-center py-10 text-slate-400 text-sm border-2 border-dashed border-slate-200 rounded-xl">Nenhuma viagem registrada neste turno ainda.</div>';
+        container.innerHTML = '<div class="text-center py-10 text-slate-400 text-sm border-2 border-dashed border-slate-200 rounded-xl">Nenhuma guia emitida neste período.</div>';
         return;
       }
 
@@ -853,15 +1170,20 @@
             </div>
             <div>
               <div class="font-bold text-sm text-slate-900">${g.qtd} Big Bags <span class="text-slate-400 font-normal">•</span> <span class="text-sky-700">Lote ${g.lote}</span></div>
-              <div class="text-[11px] text-slate-500">${g.id} • ${g.porao} • Terno ${g.terno} • Cais: ${g.horaCais} ${g.horaGate && g.horaGate !== 'INTERNO' ? `• Gate: ${g.horaGate}` : ''} ${g.horaDestino ? `• Destino: ${g.horaDestino}` : ''}</div>
+              <div class="text-[11px] text-slate-500">${g.id} • ${g.navio} (${g.viagemNavio || '-'}) • ${g.porao} • Terno ${g.terno} • Cais: ${g.horaCais}</div>
             </div>
           </div>
-          <div>${statusBadge(g.status)}</div>
+          <div class="flex items-center gap-2">
+            ${statusBadge(g.status)}
+            <button type="button" onclick="openEditModal('${g.id}')" class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-300 transition">
+              Editar
+            </button>
+          </div>
         </div>
       `).join('');
     }
 
-    // ==================== GATE LOGIC ====================
+    // ==================== GATE LOGIC (INDEPENDENTE DO TURNO) ====================
     function renderGateChips() {
       const guias = getGuias().filter(g => g.status === 'AGUARDANDO_GATE');
       const el = document.getElementById('gate-waiting-chips');
@@ -899,14 +1221,14 @@
           <div class="border-2 border-amber-400 bg-amber-50/40 rounded-2xl p-4 space-y-4">
             <div class="flex items-center justify-between">
               <span class="text-xs font-extrabold uppercase text-amber-800">Guia Ativa • Pronta para Visto de Saída</span>
-              <span class="text-xs font-bold text-slate-500">${guia.id}</span>
+              <span class="text-xs font-bold text-slate-500">${guia.id} • ${formatDateBR(guia.data)}</span>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-white p-3.5 rounded-xl border border-amber-200 text-xs">
               <div><span class="text-slate-400 block">Placa</span><strong class="text-base text-slate-900">${guia.placa}</strong></div>
               <div><span class="text-slate-400 block">Quantidade</span><strong class="text-base text-sky-700">${guia.qtd} Big Bags</strong></div>
               <div><span class="text-slate-400 block">Lote</span><strong class="text-slate-900">${guia.lote}</strong></div>
-              <div><span class="text-slate-400 block">Navio / Porão</span><strong class="text-slate-800">${guia.navio} (${guia.porao})</strong></div>
-              <div><span class="text-slate-400 block">Terno</span><strong class="text-slate-800">${guia.terno}</strong></div>
+              <div><span class="text-slate-400 block">Navio / Viagem</span><strong class="text-slate-800">${guia.navio} (${guia.viagemNavio || '-'})</strong></div>
+              <div><span class="text-slate-400 block">Porão / Terno</span><strong class="text-slate-800">${guia.porao} • Terno ${guia.terno}</strong></div>
               <div><span class="text-slate-400 block">Saída do Cais</span><strong class="text-slate-800">${guia.horaCais}</strong></div>
             </div>
             <div>
@@ -946,7 +1268,7 @@
       lookupGatePlate();
     }
 
-    // ==================== DESTINO LOGIC ====================
+    // ==================== DESTINO LOGIC (INDEPENDENTE DO TURNO) ====================
     function renderDestinoChips() {
       const guias = getGuias().filter(g => g.status === 'VISADO_EM_TRANSITO');
       const el = document.getElementById('destino-transit-chips');
@@ -1000,9 +1322,9 @@
               <div><span class="text-slate-400 block">Placa</span><strong class="text-base text-slate-900">${guia.placa}</strong></div>
               <div><span class="text-slate-400 block">Qtd. Embarcada</span><strong class="text-base text-emerald-700">${guia.qtd} Big Bags</strong></div>
               <div><span class="text-slate-400 block">Lote</span><strong class="text-slate-900">${guia.lote}</strong></div>
-              <div><span class="text-slate-400 block">Navio / Porão</span><strong class="text-slate-800">${guia.navio} (${guia.porao})</strong></div>
-              <div><span class="text-slate-400 block">Visto Gate Porto</span><strong class="text-slate-800">${guia.horaGate} (${guia.agenteGate})</strong></div>
-              <div><span class="text-slate-400 block">Selo Digital</span><strong class="text-emerald-700">AUTENTICADO ✓</strong></div>
+              <div><span class="text-slate-400 block">Navio / Viagem</span><strong class="text-slate-800">${guia.navio} (${guia.viagemNavio || '-'})</strong></div>
+              <div><span class="text-slate-400 block">Porão / Terno</span><strong class="text-slate-800">${guia.porao} • Terno ${guia.terno}</strong></div>
+              <div><span class="text-slate-400 block">Visto Gate Porto</span><strong class="text-slate-800">${guia.horaGate} ✓</strong></div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -1060,74 +1382,137 @@
       lookupDestinoPlate();
     }
 
-    // ==================== REPORT LOGIC ====================
+    // ==================== RELATÓRIO (POR PERÍODO & GERAL DA OPERAÇÃO) ====================
+    function setReportMode(mode) {
+      reportMode = mode;
+      const btnPer = document.getElementById('btn-rep-periodo');
+      const btnGer = document.getElementById('btn-rep-geral');
+      const perControls = document.getElementById('rep-periodo-controls');
+
+      if (mode === 'PERIODO') {
+        btnPer.className = 'text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-900 text-white transition';
+        btnGer.className = 'text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        perControls.classList.remove('hidden');
+      } else {
+        btnGer.className = 'text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-900 text-white transition';
+        btnPer.className = 'text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        perControls.classList.add('hidden');
+      }
+      renderReport();
+    }
+
+    function populateReportOpSelect() {
+      const sel = document.getElementById('rep-filter-op');
+      const curVal = sel.value;
+      const activeKey = getActiveOpKey();
+      const opsSet = new Set([activeKey]);
+      getGuias().forEach(g => opsSet.add(makeOpKey(g.navio, g.viagemNavio)));
+
+      const ops = Array.from(opsSet);
+      sel.innerHTML = ops.map(op => `<option value="${op}">${op}</option>`).join('');
+      sel.value = ops.includes(curVal) ? curVal : activeKey;
+    }
+
+    function getFilteredReportGuias() {
+      const selectedOp = document.getElementById('rep-filter-op').value || getActiveOpKey();
+      const statusFilter = document.getElementById('filter-status').value;
+
+      let list = getGuias().filter(g => makeOpKey(g.navio, g.viagemNavio) === selectedOp);
+
+      if (reportMode === 'PERIODO') {
+        const fData = document.getElementById('rep-filter-data').value;
+        const fPer = document.getElementById('rep-filter-periodo').value;
+        if (fData) list = list.filter(g => g.data === fData);
+        if (fPer && fPer !== 'ALL') list = list.filter(g => g.periodo === fPer);
+      }
+
+      if (statusFilter !== 'ALL') {
+        list = list.filter(g => g.status === statusFilter);
+      }
+      return list;
+    }
+
     function renderReport() {
-      const guias = getGuias();
-      const filter = document.getElementById('filter-status').value;
-      const filtered = filter === 'ALL' ? guias : guias.filter(g => g.status === filter);
+      populateReportOpSelect();
+      const selectedOp = document.getElementById('rep-filter-op').value || getActiveOpKey();
+      const filtered = getFilteredReportGuias();
 
-      const navio = document.getElementById('cfg-navio').value || '-';
-      const data = document.getElementById('cfg-data').value || '-';
-      const periodo = document.getElementById('cfg-periodo').value || '-';
-      const porao = document.getElementById('cfg-porao').value || '-';
-      const terno = document.getElementById('cfg-terno').value || '-';
-      document.getElementById('report-subtitle').textContent = `Navio: ${navio} • Data: ${data} • Turno: ${periodo} • ${porao} • ${terno}`;
+      const titleEl = document.getElementById('report-title');
+      const subEl = document.getElementById('report-subtitle');
 
-      const totalBags = guias.reduce((s, g) => s + g.qtd, 0);
-      const waitGate = guias.filter(g => g.status === 'AGUARDANDO_GATE').length;
-      const inTransit = guias.filter(g => g.status === 'VISADO_EM_TRANSITO').length;
-      const delivered = guias.filter(g => g.status === 'ENTREGUE' || g.status === 'DIVERGENCIA').length;
+      if (reportMode === 'PERIODO') {
+        const fData = document.getElementById('rep-filter-data').value;
+        const fPer = document.getElementById('rep-filter-periodo').value;
+        titleEl.textContent = 'Relatório por Período';
+        subEl.textContent = `Operação: ${selectedOp} • Data: ${formatDateBR(fData)} • Período: ${fPer === 'ALL' ? 'Todos' : fPer}`;
+      } else {
+        titleEl.textContent = 'Relatório Geral da Operação (Todas as Viagens do Navio)';
+        subEl.textContent = `Operação: ${selectedOp} • Consolidado completo de todos os dias e turnos`;
+      }
+
+      const totalBags = filtered.reduce((s, g) => s + g.qtd, 0);
+      const waitGate = filtered.filter(g => g.status === 'AGUARDANDO_GATE').length;
+      const inTransit = filtered.filter(g => g.status === 'VISADO_EM_TRANSITO').length;
+      const delivered = filtered.filter(g => g.status === 'ENTREGUE' || g.status === 'DIVERGENCIA').length;
 
       document.getElementById('report-kpis').innerHTML = `
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs text-slate-500 font-semibold">Total Viagens</div>
-          <div class="text-2xl font-extrabold text-slate-900 mt-1">${guias.length}</div>
+          <div class="text-xs text-slate-500 font-semibold">Viagens</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">${filtered.length}</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
           <div class="text-xs text-slate-500 font-semibold">Total Big Bags</div>
           <div class="text-2xl font-extrabold text-sky-700 mt-1">${totalBags}</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs text-slate-500 font-semibold">No Porto (Aguard. Gate)</div>
+          <div class="text-xs text-slate-500 font-semibold">Aguard. Gate</div>
           <div class="text-2xl font-extrabold text-amber-600 mt-1">${waitGate}</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs text-slate-500 font-semibold">Em Trânsito (Visadas)</div>
+          <div class="text-xs text-slate-500 font-semibold">Em Trânsito</div>
           <div class="text-2xl font-extrabold text-sky-600 mt-1">${inTransit}</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs text-slate-500 font-semibold">Entregues no Destino</div>
+          <div class="text-xs text-slate-500 font-semibold">Entregues</div>
           <div class="text-2xl font-extrabold text-emerald-600 mt-1">${delivered}</div>
         </div>
       `;
 
       const tbody = document.getElementById('report-table-body');
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400">Nenhum registro encontrado para este filtro.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="12" class="py-8 text-center text-slate-400">Nenhum registro encontrado para este filtro.</td></tr>';
         return;
       }
 
       tbody.innerHTML = filtered.map(g => `
         <tr class="hover:bg-slate-50">
-          <td class="py-2.5 px-3 font-bold text-slate-700">${g.id}</td>
-          <td class="py-2.5 px-3 font-extrabold text-slate-900 tracking-wider">${g.placa}</td>
-          <td class="py-2.5 px-3 font-semibold text-sky-800">${g.lote}</td>
-          <td class="py-2.5 px-3 text-center font-extrabold text-slate-900">${g.qtd}${g.qtdRecebida !== null && g.qtdRecebida !== g.qtd ? ` <span class="text-rose-600">(Rec: ${g.qtdRecebida})</span>` : ''}</td>
-          <td class="py-2.5 px-3 text-slate-600">${g.horaCais}</td>
-          <td class="py-2.5 px-3 text-slate-600">${g.horaGate ? `${g.horaGate} <span class="text-[10px] text-slate-400 block">${g.agenteGate || ''}</span>` : '-'}</td>
-          <td class="py-2.5 px-3 text-slate-600">${g.horaDestino ? `${g.horaDestino} <span class="text-[10px] text-slate-400 block">${g.recebedorDestino || ''}</span>` : '-'}</td>
-          <td class="py-2.5 px-3">${statusBadge(g.status)}</td>
+          <td class="py-2 px-2.5 font-bold text-slate-700">${g.id}</td>
+          <td class="py-2 px-2.5 text-slate-600 whitespace-nowrap">${formatDateBR(g.data)}<span class="block text-[10px] text-slate-400">${g.periodo}</span></td>
+          <td class="py-2 px-2.5 font-extrabold text-slate-900 tracking-wider">${g.placa}</td>
+          <td class="py-2 px-2.5 text-slate-700 whitespace-nowrap">${g.porao}</td>
+          <td class="py-2 px-2.5 text-slate-700">${g.terno}</td>
+          <td class="py-2 px-2.5 font-semibold text-sky-800">${g.lote}</td>
+          <td class="py-2 px-2.5 text-center font-extrabold text-slate-900">${g.qtd}${g.qtdRecebida !== null && g.qtdRecebida !== g.qtd ? ` <span class="text-rose-600 block text-[10px]">(Rec: ${g.qtdRecebida})</span>` : ''}</td>
+          <td class="py-2 px-2.5 text-slate-600">${g.horaCais}</td>
+          <td class="py-2 px-2.5 text-slate-600">${g.horaGate ? `${g.horaGate}` : '-'}</td>
+          <td class="py-2 px-2.5 text-slate-600">${g.horaDestino ? `${g.horaDestino}` : '-'}</td>
+          <td class="py-2 px-2.5">${statusBadge(g.status)}</td>
+          <td class="py-2 px-2.5 text-right no-print">
+            <button type="button" onclick="openEditModal('${g.id}')" class="text-sky-700 hover:underline font-bold">Editar</button>
+          </td>
         </tr>
       `).join('');
     }
 
     // ==================== VIEW 5: PLANO & PROGRESSO ====================
     function renderPlanoView() {
-      const lotes = getLotesPlano();
-      const guias = getGuias();
-      const dischargedMap = getDischargedByLote();
+      const opKey = getActiveOpKey();
+      const lotes = getLotesPlanoAtivo();
+      const guiasOp = getGuias().filter(g => makeOpKey(g.navio, g.viagemNavio) === opKey);
+      const dischargedMap = getDischargedByLote(opKey);
 
-      // Incluir lotes avulsos (lançados manualmente fora do plano)
+      document.getElementById('plano-op-subtitle').textContent = `Operação ativa: ${opKey}`;
+
       const combined = lotes.map(l => ({
         codigo: l.codigo,
         porao: l.porao,
@@ -1138,7 +1523,7 @@
 
       Object.keys(dischargedMap).forEach(cod => {
         if (!combined.some(c => c.codigo === cod)) {
-          const g = guias.find(x => (x.lote || '').toUpperCase() === cod);
+          const g = guiasOp.find(x => (x.lote || '').toUpperCase() === cod);
           combined.push({
             codigo: cod,
             porao: g ? g.porao : 'Não definido',
@@ -1150,7 +1535,7 @@
       });
 
       const totalPrevisto = lotes.reduce((s, l) => s + (l.qtdPrevista || 0), 0);
-      const totalDescarregado = guias.reduce((s, g) => s + g.qtd, 0);
+      const totalDescarregado = guiasOp.reduce((s, g) => s + g.qtd, 0);
       const saldoGeral = Math.max(0, totalPrevisto - totalDescarregado);
       const pctGeral = totalPrevisto > 0 ? Math.min(100, Math.round((totalDescarregado / totalPrevisto) * 100)) : 0;
       const lotesConcluidos = combined.filter(c => !c.avulso && c.descarregado >= c.qtdPrevista).length;
@@ -1158,8 +1543,8 @@
       document.getElementById('plano-geral-card').innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div>
-            <h2 class="font-bold text-slate-900 text-base">Progresso Geral do Navio</h2>
-            <p class="text-xs text-slate-500">Navio: <strong>${document.getElementById('cfg-navio').value || '-'}</strong> • ${lotes.length} lotes no plano (${lotesConcluidos} concluídos)</p>
+            <h2 class="font-bold text-slate-900 text-base">Progresso Geral da Operação</h2>
+            <p class="text-xs text-slate-500">Operação: <strong>${opKey}</strong> • ${lotes.length} lotes no plano (${lotesConcluidos} concluídos)</p>
           </div>
           <div class="text-right">
             <span class="text-2xl font-extrabold text-sky-700">${pctGeral}%</span>
@@ -1185,7 +1570,6 @@
         </div>
       `;
 
-      // Progresso por Porão
       const poroesMap = {};
       combined.forEach(item => {
         if (!poroesMap[item.porao]) poroesMap[item.porao] = { previsto: 0, descarregado: 0, lotes: 0 };
@@ -1197,7 +1581,7 @@
       const poroesKeys = Object.keys(poroesMap).sort();
       const poroesGrid = document.getElementById('plano-poroes-grid');
       if (poroesKeys.length === 0) {
-        poroesGrid.innerHTML = '<div class="col-span-full text-xs text-slate-400 py-4 text-center border-2 border-dashed border-slate-200 rounded-xl">Nenhum lote cadastrado ou descarregado ainda.</div>';
+        poroesGrid.innerHTML = '<div class="col-span-full text-xs text-slate-400 py-4 text-center border-2 border-dashed border-slate-200 rounded-xl">Nenhum lote cadastrado ou descarregado nesta operação.</div>';
       } else {
         poroesGrid.innerHTML = poroesKeys.map(p => {
           const d = poroesMap[p];
@@ -1220,7 +1604,6 @@
         }).join('');
       }
 
-      // Filtro por porão
       const filterSel = document.getElementById('plano-filter-porao');
       const curFilter = filterSel.value || 'ALL';
       filterSel.innerHTML = '<option value="ALL">Todos os Porões</option>' + poroesKeys.map(p => `<option value="${p}">${p}</option>`).join('');
@@ -1238,15 +1621,10 @@
         const saldo = item.avulso ? '-' : (item.qtdPrevista - item.descarregado);
         const pct = item.qtdPrevista > 0 ? Math.min(100, Math.round((item.descarregado / item.qtdPrevista) * 100)) : 0;
         let badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">Aguardando</span>';
-        if (item.avulso) {
-          badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800">Avulso (Manual)</span>';
-        } else if (item.descarregado > item.qtdPrevista) {
-          badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Excedente</span>';
-        } else if (item.descarregado === item.qtdPrevista && item.qtdPrevista > 0) {
-          badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Concluído</span>';
-        } else if (item.descarregado > 0) {
-          badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">Em andamento</span>';
-        }
+        if (item.avulso) badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800">Avulso</span>';
+        else if (item.descarregado > item.qtdPrevista) badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Excedente</span>';
+        else if (item.descarregado === item.qtdPrevista && item.qtdPrevista > 0) badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Concluído</span>';
+        else if (item.descarregado > 0) badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">Em andamento</span>';
 
         return `
           <tr class="hover:bg-slate-50">
@@ -1271,66 +1649,58 @@
     }
 
     function addSingleLote() {
+      const opKey = getActiveOpKey();
       const cod = document.getElementById('add-lote-cod').value.trim().toUpperCase();
       const qtd = parseInt(document.getElementById('add-lote-qtd').value, 10);
       const porao = document.getElementById('add-lote-porao').value;
 
-      if (!cod || !qtd || qtd <= 0) {
-        showToast('Informe o código do lote e a quantidade prevista.');
-        return;
-      }
+      if (!cod || !qtd || qtd <= 0) { showToast('Informe o código do lote e a quantidade prevista.'); return; }
 
-      const lotes = getLotesPlano();
-      const idx = lotes.findIndex(l => l.codigo === cod);
-      if (idx >= 0) {
-        lotes[idx] = { codigo: cod, porao, qtdPrevista: qtd };
-      } else {
-        lotes.push({ codigo: cod, porao, qtdPrevista: qtd });
-      }
-      saveLotesPlano(lotes);
+      const all = getAllLotesPlano();
+      const idx = all.findIndex(l => l.opKey === opKey && l.codigo === cod);
+      if (idx >= 0) all[idx] = { opKey, codigo: cod, porao, qtdPrevista: qtd };
+      else all.push({ opKey, codigo: cod, porao, qtdPrevista: qtd });
+
+      saveAllLotesPlano(all);
       document.getElementById('add-lote-cod').value = '';
       document.getElementById('add-lote-qtd').value = '';
-      showToast(`Lote ${cod} (${porao} • ${qtd} bags) salvo no plano!`);
+      showToast(`Lote ${cod} salvo na operação ${opKey}!`);
     }
 
     function removeLotePlano(codigo) {
-      const lotes = getLotesPlano().filter(l => l.codigo !== codigo);
-      saveLotesPlano(lotes);
-      showToast(`Lote ${codigo} removido do plano.`);
+      const opKey = getActiveOpKey();
+      const all = getAllLotesPlano().filter(l => !(l.opKey === opKey && l.codigo === codigo));
+      saveAllLotesPlano(all);
+      showToast(`Lote ${codigo} removido.`);
     }
 
     function clearLotesPlano() {
-      if (!confirm('Deseja limpar toda a lista de lotes do plano? (As viagens já lançadas não serão apagadas)')) return;
-      saveLotesPlano([]);
-      showToast('Lista de lotes limpa.');
+      const opKey = getActiveOpKey();
+      if (!confirm(`Limpar todos os lotes do plano de ${opKey}?`)) return;
+      const all = getAllLotesPlano().filter(l => l.opKey !== opKey);
+      saveAllLotesPlano(all);
+      showToast('Lotes da operação atual limpos.');
     }
 
     // ==================== IMPORTAÇÃO: OCR FOTO & COLAR TEXTO ====================
     async function handleOCRFile(event) {
       const file = event.target.files[0];
       if (!file) return;
-
       const statusBox = document.getElementById('ocr-status');
       statusBox.classList.remove('hidden');
       statusBox.textContent = 'Lendo imagem (OCR)... aguarde alguns segundos.';
 
       try {
-        if (typeof Tesseract === 'undefined') {
-          throw new Error('Biblioteca OCR indisponível (verifique a conexão com a internet).');
-        }
+        if (typeof Tesseract === 'undefined') throw new Error('Biblioteca OCR indisponível.');
         const result = await Tesseract.recognize(file, 'por', {
           logger: m => {
-            if (m.status === 'recognizing text') {
-              statusBox.textContent = `Lendo texto da foto: ${Math.round(m.progress * 100)}%`;
-            }
+            if (m.status === 'recognizing text') statusBox.textContent = `Lendo foto: ${Math.round(m.progress * 100)}%`;
           }
         });
         const text = result.data.text || '';
-        statusBox.textContent = 'Leitura concluída! Confira e ajuste os lotes na prévia abaixo.';
-
+        statusBox.textContent = 'Leitura concluída! Confira e ajuste os lotes abaixo.';
         document.getElementById('ocr-raw-text-wrap').classList.remove('hidden');
         document.getElementById('ocr-raw-text').textContent = text;
-
         const extracted = extractLotesFromText(text);
         openPreview(extracted.length > 0 ? extracted : [{ codigo: '', porao: 'Porão 1', qtdPrevista: 100 }]);
       } catch (err) {
@@ -1342,10 +1712,7 @@
 
     function parsePastedLotes() {
       const text = document.getElementById('paste-lotes-input').value.trim();
-      if (!text) {
-        showToast('Cole ao menos uma linha antes de abrir a prévia.');
-        return;
-      }
+      if (!text) { showToast('Cole ao menos uma linha.'); return; }
       document.getElementById('ocr-raw-text-wrap').classList.add('hidden');
       const extracted = extractLotesFromText(text);
       openPreview(extracted.length > 0 ? extracted : [{ codigo: '', porao: 'Porão 1', qtdPrevista: 100 }]);
@@ -1354,32 +1721,24 @@
     function extractLotesFromText(text) {
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 1);
       const out = [];
-
       lines.forEach(line => {
-        // Tenta separador ; , tab ou |
         let parts = line.split(/[;,\t|]+/).map(p => p.trim()).filter(Boolean);
         if (parts.length >= 2) {
           const codigo = parts[0].toUpperCase().replace(/^LOTE[:\s-]*/i, '').trim();
           let porao = 'Porão 1';
           let qtd = 100;
-
           if (parts.length === 2) {
             const n = parseInt(parts[1].replace(/\D/g, ''), 10);
             if (!isNaN(n)) qtd = n;
           } else {
             const pMatch = parts[1].match(/\d+/);
-            if (pMatch) {
-              const pNum = Math.min(12, Math.max(1, parseInt(pMatch[0], 10)));
-              porao = `Porão ${pNum}`;
-            }
+            if (pMatch) porao = `Porão ${Math.min(12, Math.max(1, parseInt(pMatch[0], 10)))}`;
             const qNum = parseInt(parts[2].replace(/\D/g, ''), 10);
             if (!isNaN(qNum)) qtd = qNum;
           }
           if (codigo) out.push({ codigo, porao, qtdPrevista: qtd });
           return;
         }
-
-        // Fallback para texto livre/OCR separado por espaços
         const tokens = line.split(/\s+/);
         if (tokens.length >= 2) {
           const nums = tokens.map(t => parseInt(t.replace(/\D/g, ''), 10)).filter(n => !isNaN(n));
@@ -1387,16 +1746,12 @@
             const codigo = tokens[0].toUpperCase().replace(/[^A-Z0-9-]/g, '');
             const qtd = nums[nums.length - 1];
             let porao = 'Porão 1';
-            const poraoMatch = line.match(/por[aã]o\s*(\d{1,2})|p\s*(\d{1,2})/i);
-            if (poraoMatch) {
-              const pNum = Math.min(12, Math.max(1, parseInt(poraoMatch[1] || poraoMatch[2], 10)));
-              porao = `Porão ${pNum}`;
-            }
+            const pm = line.match(/por[aã]o\s*(\d{1,2})|p\s*(\d{1,2})/i);
+            if (pm) porao = `Porão ${Math.min(12, Math.max(1, parseInt(pm[1] || pm[2], 10)))}`;
             if (codigo && qtd > 0) out.push({ codigo, porao, qtdPrevista: qtd });
           }
         }
       });
-
       return out;
     }
 
@@ -1406,76 +1761,49 @@
       renderPreviewTable();
       document.getElementById('import-preview-box').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-
-    function closePreview() {
-      previewRows = [];
-      document.getElementById('import-preview-box').classList.add('hidden');
-    }
-
-    function addPreviewRow() {
-      previewRows.push({ codigo: '', porao: 'Porão 1', qtdPrevista: 100 });
-      renderPreviewTable();
-    }
-
-    function removePreviewRow(idx) {
-      previewRows.splice(idx, 1);
-      renderPreviewTable();
-    }
-
+    function closePreview() { previewRows = []; document.getElementById('import-preview-box').classList.add('hidden'); }
+    function addPreviewRow() { previewRows.push({ codigo: '', porao: 'Porão 1', qtdPrevista: 100 }); renderPreviewTable(); }
+    function removePreviewRow(idx) { previewRows.splice(idx, 1); renderPreviewTable(); }
     function updatePreviewField(idx, field, val) {
       previewRows[idx][field] = field === 'qtdPrevista' ? (parseInt(val, 10) || 0) : val.toUpperCase();
     }
 
     function renderPreviewTable() {
       const poraoOptions = Array.from({ length: 12 }, (_, i) => `Porão ${i + 1}`);
-      const tbody = document.getElementById('import-preview-tbody');
-      tbody.innerHTML = previewRows.map((r, i) => `
+      document.getElementById('import-preview-tbody').innerHTML = previewRows.map((r, i) => `
         <tr>
-          <td class="p-2">
-            <input type="text" value="${r.codigo}" onchange="updatePreviewField(${i}, 'codigo', this.value)"
-              placeholder="Ex: 3774" class="w-full rounded border border-slate-300 px-2 py-1 font-bold uppercase" />
-          </td>
+          <td class="p-2"><input type="text" value="${r.codigo}" onchange="updatePreviewField(${i}, 'codigo', this.value)" class="w-full rounded border border-slate-300 px-2 py-1 font-bold uppercase" /></td>
           <td class="p-2">
             <select onchange="previewRows[${i}].porao = this.value" class="w-full rounded border border-slate-300 px-2 py-1 font-medium">
               ${poraoOptions.map(p => `<option value="${p}" ${r.porao === p ? 'selected' : ''}>${p}</option>`).join('')}
             </select>
           </td>
-          <td class="p-2">
-            <input type="number" min="1" value="${r.qtdPrevista}" onchange="updatePreviewField(${i}, 'qtdPrevista', this.value)"
-              class="w-full rounded border border-slate-300 px-2 py-1 font-bold" />
-          </td>
-          <td class="p-2 text-right">
-            <button type="button" onclick="removePreviewRow(${i})" class="text-rose-600 font-bold hover:underline">X</button>
-          </td>
+          <td class="p-2"><input type="number" min="1" value="${r.qtdPrevista}" onchange="updatePreviewField(${i}, 'qtdPrevista', this.value)" class="w-full rounded border border-slate-300 px-2 py-1 font-bold" /></td>
+          <td class="p-2 text-right"><button type="button" onclick="removePreviewRow(${i})" class="text-rose-600 font-bold hover:underline">X</button></td>
         </tr>
       `).join('');
     }
 
     function confirmImportPreview() {
+      const opKey = getActiveOpKey();
       const valid = previewRows.filter(r => r.codigo.trim() && r.qtdPrevista > 0);
-      if (valid.length === 0) {
-        showToast('Nenhum lote válido para importar.');
-        return;
-      }
+      if (valid.length === 0) { showToast('Nenhum lote válido para importar.'); return; }
 
-      const lotes = getLotesPlano();
+      const all = getAllLotesPlano();
       valid.forEach(item => {
         const cod = item.codigo.trim().toUpperCase();
-        const idx = lotes.findIndex(l => l.codigo === cod);
-        if (idx >= 0) {
-          lotes[idx] = { codigo: cod, porao: item.porao, qtdPrevista: item.qtdPrevista };
-        } else {
-          lotes.push({ codigo: cod, porao: item.porao, qtdPrevista: item.qtdPrevista });
-        }
+        const idx = all.findIndex(l => l.opKey === opKey && l.codigo === cod);
+        if (idx >= 0) all[idx] = { opKey, codigo: cod, porao: item.porao, qtdPrevista: item.qtdPrevista };
+        else all.push({ opKey, codigo: cod, porao: item.porao, qtdPrevista: item.qtdPrevista });
       });
 
-      saveLotesPlano(lotes);
+      saveAllLotesPlano(all);
       closePreview();
       document.getElementById('paste-lotes-input').value = '';
-      showToast(`${valid.length} lote(s) importado(s) para o plano!`);
+      showToast(`${valid.length} lote(s) importado(s) para ${opKey}!`);
     }
 
-    // ==================== NAVEGAÇÃO & UTILITÁRIOS ====================
+    // ==================== NAVEGAÇÃO & EXPORT ====================
     function switchTab(tab) {
       ['cais', 'gate', 'destino', 'relatorio', 'plano'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
@@ -1495,14 +1823,11 @@
     }
 
     function exportCSV() {
-      const guias = getGuias();
-      if (guias.length === 0) {
-        showToast('Não há dados para exportar.');
-        return;
-      }
-      const headers = ['ID', 'Data', 'Periodo', 'Navio', 'Porao', 'Terno', 'Lote', 'Placa', 'Qtd_Bags', 'Qtd_Recebida', 'Hora_Cais', 'Hora_Gate', 'Agente_Gate', 'Hora_Destino', 'Recebedor_Destino', 'Status', 'Obs'];
-      const rows = guias.map(g => [
-        g.id, g.data, g.periodo, g.navio, g.porao, g.terno, g.lote, g.placa, g.qtd,
+      const list = getFilteredReportGuias();
+      if (list.length === 0) { showToast('Não há dados no relatório atual para exportar.'); return; }
+      const headers = ['ID', 'Navio', 'Viagem_Op', 'Data', 'Periodo', 'Porao', 'Terno', 'Lote', 'Placa', 'Qtd_Bags', 'Qtd_Recebida', 'Hora_Cais', 'Hora_Gate', 'Agente_Gate', 'Hora_Destino', 'Recebedor_Destino', 'Status', 'Obs'];
+      const rows = list.map(g => [
+        g.id, g.navio, g.viagemNavio || '', g.data, g.periodo, g.porao, g.terno, g.lote, g.placa, g.qtd,
         g.qtdRecebida ?? '', g.horaCais, g.horaGate ?? '', g.agenteGate ?? '',
         g.horaDestino ?? '', g.recebedorDestino ?? '', g.status, `"${(g.obsDestino || '').replace(/"/g, '""')}"`
       ].join(';'));
@@ -1512,23 +1837,28 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `relatorio-bigbags-${getTodayISO()}.csv`;
+      a.download = `relatorio-bigbags-${reportMode.toLowerCase()}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
 
     function seedDemoData() {
-      const demoLotes = [
-        { codigo: '3774', porao: 'Porão 5', qtdPrevista: 120 },
-        { codigo: '3775', porao: 'Porão 5', qtdPrevista: 80 },
-        { codigo: '4102', porao: 'Porão 3', qtdPrevista: 100 }
-      ];
-      localStorage.setItem(STORAGE_KEY_LOTES, JSON.stringify(demoLotes));
+      const nowShift = getCurrentShiftInfo();
+      const opKey = makeOpKey('PELICAN ARROW', 'V01/2026');
+
+      const allLotes = getAllLotesPlano().filter(l => l.opKey !== opKey);
+      allLotes.push(
+        { opKey, codigo: '3774', porao: 'Porão 5', qtdPrevista: 120 },
+        { opKey, codigo: '3775', porao: 'Porão 5', qtdPrevista: 80 },
+        { opKey, codigo: '4102', porao: 'Porão 3', qtdPrevista: 100 }
+      );
+      localStorage.setItem(STORAGE_KEY_LOTES, JSON.stringify(allLotes));
 
       const cfg = {
-        data: getTodayISO(),
-        periodo: '07:00 - 13:00',
+        data: nowShift.data,
+        periodo: nowShift.periodo,
         navio: 'PELICAN ARROW',
+        viagemNavio: 'V01/2026',
         porao: 'Porão 5',
         terno: '2',
         lote: '3774'
@@ -1538,39 +1868,34 @@
 
       const demo = [
         {
-          id: 'IMB-003', seq: 3, data: cfg.data, periodo: cfg.periodo, navio: cfg.navio, porao: 'Porão 5', terno: cfg.terno,
-          lote: '3774', placa: 'RKT4E19', qtd: 20, tipoDestino: 'EXTERNO',
-          horaCais: '08:42', horaGate: null, agenteGate: null, horaDestino: null, recebedorDestino: null,
+          id: 'IMB-003', seq: 3, data: nowShift.data, periodo: nowShift.periodo, navio: 'PELICAN ARROW', viagemNavio: 'V01/2026',
+          porao: 'Porão 5', terno: '2', lote: '3774', placa: 'RKT4E19', qtd: 20, tipoDestino: 'EXTERNO',
+          horaCais: '04:10', horaGate: null, agenteGate: null, horaDestino: null, recebedorDestino: null,
           qtdRecebida: null, obsDestino: '', status: 'AGUARDANDO_GATE'
         },
         {
-          id: 'IMB-002', seq: 2, data: cfg.data, periodo: cfg.periodo, navio: cfg.navio, porao: 'Porão 5', terno: cfg.terno,
-          lote: '3774', placa: 'QJX9B88', qtd: 24, tipoDestino: 'EXTERNO',
-          horaCais: '08:15', horaGate: '08:27', agenteGate: 'Gate Portaria 01', horaDestino: null, recebedorDestino: null,
+          id: 'IMB-002', seq: 2, data: nowShift.data, periodo: nowShift.periodo, navio: 'PELICAN ARROW', viagemNavio: 'V01/2026',
+          porao: 'Porão 5', terno: '2', lote: '3774', placa: 'QJX9B88', qtd: 24, tipoDestino: 'EXTERNO',
+          horaCais: '03:45', horaGate: '03:58', agenteGate: 'Gate Portaria 01', horaDestino: null, recebedorDestino: null,
           qtdRecebida: null, obsDestino: '', status: 'VISADO_EM_TRANSITO'
         },
         {
-          id: 'IMB-001', seq: 1, data: cfg.data, periodo: cfg.periodo, navio: cfg.navio, porao: 'Porão 3', terno: cfg.terno,
-          lote: '4102', placa: 'MHA2C41', qtd: 20, tipoDestino: 'EXTERNO',
-          horaCais: '07:40', horaGate: '07:53', agenteGate: 'Gate Portaria 01', horaDestino: '08:20', recebedorDestino: 'João (Armazém Sul)',
-          qtdRecebida: 20, obsDestino: 'Carga conferida OK', status: 'ENTREGUE'
+          id: 'IMB-001', seq: 1, data: nowShift.data, periodo: '19:00 - 01:00', navio: 'PELICAN ARROW', viagemNavio: 'V01/2026',
+          porao: 'Porão 3', terno: '1', lote: '4102', placa: 'MHA2C41', qtd: 20, tipoDestino: 'EXTERNO',
+          horaCais: '22:15', horaGate: '22:30', agenteGate: 'Gate Portaria 01', horaDestino: '23:05', recebedorDestino: 'João (Armazém Sul)',
+          qtdRecebida: 20, obsDestino: 'OK', status: 'ENTREGUE'
         }
       ];
       saveGuias(demo);
-      showToast('Plano de lotes e viagens de exemplo carregados!');
-    }
-
-    function resetAllData() {
-      if (!confirm('Deseja limpar todas as viagens registradas neste navegador?')) return;
-      localStorage.removeItem(STORAGE_KEY_GUIAS);
-      refreshAllViews();
-      showToast('Viagens limpas.');
+      showToast('Operação de exemplo carregada (com viagens no turno atual e no turno anterior)!');
     }
 
     // Init
     loadShiftConfig();
     applyHeaderLockUI();
+    checkClockTick();
     refreshAllViews();
+    setInterval(checkClockTick, 30000);
   </script>
 </body>
 </html>
