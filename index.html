@@ -28,7 +28,7 @@
       background-color: #f8fafc;
       color: #0f172a;
     }
-    input:disabled, select:disabled {
+    input:disabled, select:disabled, input[readonly] {
       background-color: #f1f5f9;
       color: #334155;
       cursor: not-allowed;
@@ -112,7 +112,7 @@
             Travar Cabeçalho
           </button>
         </div>
-        <p class="text-xs text-slate-500 mb-3">Navio + ID Viagem identificam a operação do navio (separando múltiplas escalas no mesmo ano).</p>
+        <p class="text-xs text-slate-500 mb-3">Selecione um navio já cadastrado ou crie uma nova operação (o ID é gerado automaticamente e não pode ser editado).</p>
 
         <div id="header-fields" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           <div>
@@ -128,13 +128,19 @@
               <option value="19:00 - 01:00">19:00 - 01:00</option>
             </select>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Navio</label>
-            <input type="text" id="cfg-navio" placeholder="Ex: PELICAN ARROW" oninput="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Navio / Operação (ID automático)</label>
+            <select id="cfg-op-select" onchange="onOpSelectChange()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+            <!-- Caixa rápida para cadastrar novo navio/operação -->
+            <div id="new-op-box" class="hidden mt-1.5 flex gap-1.5">
+              <input type="text" id="new-op-navio" placeholder="Nome do Navio (Ex: PELICAN ARROW)" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              <button type="button" onclick="confirmNewOperation()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Salvar</button>
+              <button type="button" onclick="cancelNewOperation()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-lg">✕</button>
+            </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">ID Viagem / Op.</label>
-            <input type="text" id="cfg-viagem" placeholder="Ex: V01/2026" oninput="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-indigo-700 uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ID Viagem</label>
+            <input type="text" id="cfg-viagem" readonly class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-indigo-700 uppercase" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Porão</label>
@@ -157,10 +163,10 @@
             <label class="block text-xs font-semibold text-slate-600 mb-1">Terno</label>
             <input type="text" id="cfg-terno" placeholder="Ex: 2" oninput="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
           </div>
-          <div class="col-span-2 sm:col-span-1">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Lote Padrão</label>
-            <select id="cfg-lote-select" onchange="onCfgLoteSelectChange()" class="hidden w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 mb-1"></select>
-            <input type="text" id="cfg-lote" placeholder="Ex: 3774" oninput="saveShiftConfig(); syncDefaultLote(true);" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-sky-700 uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <div class="col-span-2 sm:col-span-4 lg:col-span-7">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Lote Padrão do Período</label>
+            <select id="cfg-lote-select" onchange="onCfgLoteSelectChange()" class="hidden w-full sm:w-80 rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 mb-1"></select>
+            <input type="text" id="cfg-lote" placeholder="Ex: 3774" oninput="saveShiftConfig(); syncDefaultLote(true);" class="w-full sm:w-80 rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-sky-700 uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
           </div>
         </div>
       </div>
@@ -230,7 +236,7 @@
           </form>
         </div>
 
-        <!-- Viagens do Período Selecionado (Padrão: Período Atual do Relógio) -->
+        <!-- Viagens do Período Selecionado -->
         <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
@@ -240,7 +246,6 @@
             <div id="cais-counters" class="flex gap-2 text-xs font-bold"></div>
           </div>
 
-          <!-- Seletor de Data e Período na Aba 1 -->
           <div class="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 mb-3">
             <input type="date" id="cais-filter-data" onchange="onCaisFilterManualChange()" class="text-xs rounded-lg border border-slate-300 px-2 py-1.5 font-medium bg-white" />
             <select id="cais-filter-periodo" onchange="onCaisFilterManualChange()" class="text-xs rounded-lg border border-slate-300 px-2 py-1.5 font-medium bg-white">
@@ -321,7 +326,6 @@
 
     <!-- ==================== VIEW 4: RELATÓRIO DO CONFERENTE ==================== -->
     <section id="view-relatorio" class="hidden space-y-5">
-      <!-- Controles de Modo do Relatório -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3 no-print">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex gap-2">
@@ -329,7 +333,7 @@
               Por Período
             </button>
             <button id="btn-rep-geral" onclick="setReportMode('GERAL')" class="text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-              Geral da Operação (Navio / Viagem)
+              Geral da Operação (Navio / ID)
             </button>
           </div>
           <button onclick="window.print()" class="text-xs bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3 py-2 rounded-xl">
@@ -338,13 +342,11 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-          <!-- Seletor de Operação (Navio + Viagem) -->
           <div class="flex items-center gap-1.5">
             <label class="text-xs font-semibold text-slate-500">Operação:</label>
             <select id="rep-filter-op" onchange="renderReport()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-indigo-800 bg-white"></select>
           </div>
 
-          <!-- Filtros de Data e Período (visíveis no modo Por Período) -->
           <div id="rep-periodo-controls" class="flex flex-wrap items-center gap-2">
             <input type="date" id="rep-filter-data" onchange="renderReport()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium bg-white" />
             <select id="rep-filter-periodo" onchange="renderReport()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium bg-white">
@@ -356,7 +358,6 @@
             </select>
           </div>
 
-          <!-- Filtro de Status -->
           <select id="filter-status" onchange="renderReport()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium bg-white ml-auto">
             <option value="ALL">Todos os Status</option>
             <option value="AGUARDANDO_GATE">Aguardando Gate</option>
@@ -367,10 +368,8 @@
         </div>
       </div>
 
-      <!-- KPI Cards -->
       <div id="report-kpis" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
 
-      <!-- Report Table -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
         <div class="mb-4">
           <h2 id="report-title" class="font-bold text-slate-900 text-base">Espelho Oficial do Conferente</h2>
@@ -578,12 +577,12 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block font-bold text-slate-600 mb-1">Navio</label>
-            <input type="text" id="edit-navio" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase" />
+            <label class="block font-bold text-slate-600 mb-1">Navio (Operação)</label>
+            <input type="text" id="edit-navio" readonly class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase" />
           </div>
           <div>
-            <label class="block font-bold text-slate-600 mb-1">ID Viagem / Operação</label>
-            <input type="text" id="edit-viagem" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold uppercase" />
+            <label class="block font-bold text-slate-600 mb-1">ID Viagem (Bloqueado)</label>
+            <input type="text" id="edit-viagem" readonly class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold text-indigo-700 uppercase" />
           </div>
         </div>
 
@@ -640,14 +639,16 @@
   </div>
 
   <script>
-    const STORAGE_KEY_GUIAS = 'imb_bigbags_guias_v2';
-    const STORAGE_KEY_CFG = 'imb_bigbags_cfg_v2';
-    const STORAGE_KEY_LOTES = 'imb_bigbags_lotes_v2';
+    const STORAGE_KEY_GUIAS = 'imb_bigbags_guias_v3';
+    const STORAGE_KEY_CFG = 'imb_bigbags_cfg_v3';
+    const STORAGE_KEY_LOTES = 'imb_bigbags_lotes_v3';
+    const STORAGE_KEY_OPS = 'imb_bigbags_ops_v3';
 
     let headerLocked = false;
     let previewRows = [];
     let caisFollowsClock = true;
-    let reportMode = 'PERIODO'; // 'PERIODO' | 'GERAL'
+    let reportMode = 'PERIODO';
+    let lastValidOpId = '';
 
     // ==================== RELÓGIO E PERÍODO ATUAL ====================
     function getCurrentShiftInfo() {
@@ -656,17 +657,12 @@
       let d = new Date(now);
       let periodo = '07:00 - 13:00';
 
-      if (h >= 1 && h < 7) {
-        periodo = '01:00 - 07:00';
-      } else if (h >= 7 && h < 13) {
-        periodo = '07:00 - 13:00';
-      } else if (h >= 13 && h < 19) {
-        periodo = '13:00 - 19:00';
-      } else {
+      if (h >= 1 && h < 7) periodo = '01:00 - 07:00';
+      else if (h >= 7 && h < 13) periodo = '07:00 - 13:00';
+      else if (h >= 13 && h < 19) periodo = '13:00 - 19:00';
+      else {
         periodo = '19:00 - 01:00';
-        if (h === 0) {
-          d.setDate(d.getDate() - 1);
-        }
+        if (h === 0) d.setDate(d.getDate() - 1);
       }
 
       const yyyy = d.getFullYear();
@@ -679,34 +675,119 @@
       return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     }
 
-    function makeOpKey(navio, viagem) {
-      const n = (navio || 'SEM NAVIO').trim().toUpperCase();
-      const v = (viagem || 'V01').trim().toUpperCase();
-      return `${n} | ${v}`;
-    }
-
-    function getActiveOpKey() {
-      return makeOpKey(
-        document.getElementById('cfg-navio').value,
-        document.getElementById('cfg-viagem').value
-      );
-    }
-
     function formatDateBR(iso) {
       if (!iso || !iso.includes('-')) return iso || '-';
       const [y, m, d] = iso.split('-');
       return `${d}/${m}/${y}`;
     }
 
-    // ==================== STORAGE ====================
+    // ==================== OPERAÇÕES (NAVIO + ID AUTOMÁTICO) ====================
+    function getOperations() {
+      const raw = localStorage.getItem(STORAGE_KEY_OPS);
+      return raw ? JSON.parse(raw) : [];
+    }
+
+    function saveOperations(list) {
+      localStorage.setItem(STORAGE_KEY_OPS, JSON.stringify(list));
+    }
+
+    function generateNextOpId() {
+      const year = new Date().getFullYear();
+      const ops = getOperations();
+      const prefix = `OP-${year}-`;
+      let maxNum = 0;
+      ops.forEach(o => {
+        if (o.id && o.id.startsWith(prefix)) {
+          const n = parseInt(o.id.replace(prefix, ''), 10);
+          if (!isNaN(n) && n > maxNum) maxNum = n;
+        }
+      });
+      return `${prefix}${String(maxNum + 1).padStart(3, '0')}`;
+    }
+
+    function getActiveOp() {
+      const ops = getOperations();
+      const selId = document.getElementById('cfg-op-select').value;
+      return ops.find(o => o.id === selId) || ops[0] || null;
+    }
+
+    function getActiveOpId() {
+      const op = getActiveOp();
+      return op ? op.id : '';
+    }
+
+    function getOpLabel(op) {
+      return op ? `${op.navio} — ${op.id}` : 'Nenhuma operação';
+    }
+
+    function renderOpSelect(selectedId) {
+      const ops = getOperations();
+      const sel = document.getElementById('cfg-op-select');
+
+      if (ops.length === 0) {
+        sel.innerHTML = `<option value="__NEW__">+ Cadastrar Novo Navio / Operação</option>`;
+        sel.value = '__NEW__';
+        document.getElementById('cfg-viagem').value = 'Automático';
+        document.getElementById('new-op-box').classList.remove('hidden');
+        return;
+      }
+
+      sel.innerHTML = ops.map(o => `<option value="${o.id}">${o.navio} — ${o.id}</option>`).join('')
+        + `<option value="__NEW__">+ Nova Operação / Navio...</option>`;
+
+      const targetId = ops.some(o => o.id === selectedId) ? selectedId : ops[0].id;
+      sel.value = targetId;
+      lastValidOpId = targetId;
+      document.getElementById('cfg-viagem').value = targetId;
+      document.getElementById('new-op-box').classList.add('hidden');
+    }
+
+    function onOpSelectChange() {
+      const sel = document.getElementById('cfg-op-select');
+      if (sel.value === '__NEW__') {
+        document.getElementById('new-op-box').classList.remove('hidden');
+        document.getElementById('new-op-navio').value = '';
+        document.getElementById('new-op-navio').focus();
+        document.getElementById('cfg-viagem').value = generateNextOpId();
+      } else {
+        lastValidOpId = sel.value;
+        document.getElementById('new-op-box').classList.add('hidden');
+        document.getElementById('cfg-viagem').value = sel.value;
+        saveShiftConfig();
+      }
+    }
+
+    function confirmNewOperation() {
+      const navio = document.getElementById('new-op-navio').value.trim().toUpperCase();
+      if (!navio) {
+        showToast('Digite o nome do navio para criar a operação.');
+        return;
+      }
+      const ops = getOperations();
+      const newId = generateNextOpId();
+      const newOp = { id: newId, navio: navio, createdAt: new Date().toISOString() };
+      ops.unshift(newOp);
+      saveOperations(ops);
+      renderOpSelect(newId);
+      saveShiftConfig();
+      showToast(`Navio ${navio} cadastrado com ID ${newId}!`);
+    }
+
+    function cancelNewOperation() {
+      const ops = getOperations();
+      if (ops.length === 0) return;
+      renderOpSelect(lastValidOpId || ops[0].id);
+    }
+
+    // ==================== STORAGE GUIAS & LOTES ====================
     function getAllLotesPlano() {
       const raw = localStorage.getItem(STORAGE_KEY_LOTES);
       return raw ? JSON.parse(raw) : [];
     }
 
     function getLotesPlanoAtivo() {
-      const opKey = getActiveOpKey();
-      return getAllLotesPlano().filter(l => (l.opKey || opKey) === opKey);
+      const opId = getActiveOpId();
+      return opId ? getAllLotesPlano().filter(l => l.opId === opId) : [];
     }
 
     function saveAllLotesPlano(list) {
@@ -734,10 +815,10 @@
     }
 
     // ==================== SELETORES HÍBRIDOS DE LOTE ====================
-    function getDischargedByLote(opKey) {
+    function getDischargedByLote(opId) {
       const map = {};
       getGuias().forEach(g => {
-        if (opKey && makeOpKey(g.navio, g.viagemNavio) !== opKey) return;
+        if (opId && g.viagemNavio !== opId) return;
         const k = (g.lote || '').toUpperCase();
         map[k] = (map[k] || 0) + g.qtd;
       });
@@ -745,9 +826,9 @@
     }
 
     function renderLoteSelectors() {
-      const opKey = getActiveOpKey();
+      const opId = getActiveOpId();
       const lotes = getLotesPlanoAtivo();
-      const discharged = getDischargedByLote(opKey);
+      const discharged = getDischargedByLote(opId);
 
       const cfgSel = document.getElementById('cfg-lote-select');
       const cfgInp = document.getElementById('cfg-lote');
@@ -814,9 +895,7 @@
         inp.classList.add('hidden');
         inp.value = sel.value;
         const found = getLotesPlanoAtivo().find(l => l.codigo === sel.value);
-        if (found && found.porao) {
-          document.getElementById('cfg-porao').value = found.porao;
-        }
+        if (found && found.porao) document.getElementById('cfg-porao').value = found.porao;
       }
       saveShiftConfig();
       syncDefaultLote(true);
@@ -842,16 +921,15 @@
       const cfg = raw ? JSON.parse(raw) : {
         data: nowShift.data,
         periodo: nowShift.periodo,
-        navio: 'PELICAN ARROW',
-        viagemNavio: `V01/${new Date().getFullYear()}`,
+        opId: '',
         porao: 'Porão 5',
         terno: '2',
         lote: ''
       };
+
       document.getElementById('cfg-data').value = nowShift.data;
       document.getElementById('cfg-periodo').value = nowShift.periodo;
-      document.getElementById('cfg-navio').value = cfg.navio || '';
-      document.getElementById('cfg-viagem').value = cfg.viagemNavio || `V01/${new Date().getFullYear()}`;
+      renderOpSelect(cfg.opId);
       document.getElementById('cfg-porao').value = cfg.porao || 'Porão 1';
       document.getElementById('cfg-terno').value = cfg.terno || '';
       document.getElementById('cfg-lote').value = cfg.lote || '';
@@ -869,8 +947,7 @@
       const cfg = {
         data: document.getElementById('cfg-data').value,
         periodo: document.getElementById('cfg-periodo').value,
-        navio: document.getElementById('cfg-navio').value.toUpperCase(),
-        viagemNavio: document.getElementById('cfg-viagem').value.toUpperCase(),
+        opId: getActiveOpId(),
         porao: document.getElementById('cfg-porao').value,
         terno: document.getElementById('cfg-terno').value,
         lote: document.getElementById('cfg-lote').value.toUpperCase()
@@ -903,7 +980,7 @@
     }
 
     function applyHeaderLockUI() {
-      const inputs = document.querySelectorAll('#header-fields input, #header-fields select');
+      const inputs = document.querySelectorAll('#header-fields input:not([readonly]), #header-fields select, #new-op-box button');
       inputs.forEach(el => { el.disabled = headerLocked; });
 
       const btn = document.getElementById('btn-lock-header');
@@ -926,6 +1003,10 @@
     }
 
     function toggleHeaderLock() {
+      if (!headerLocked && !getActiveOp()) {
+        showToast('Cadastre ou selecione um Navio / Operação antes de travar o cabeçalho.');
+        return;
+      }
       headerLocked = !headerLocked;
       applyHeaderLockUI();
       if (headerLocked) {
@@ -980,12 +1061,17 @@
       e.preventDefault();
       syncDefaultLote();
 
+      const activeOp = getActiveOp();
+      if (!activeOp) {
+        showToast('Cadastre o nome do navio no cabeçalho antes de emitir a guia.');
+        document.getElementById('new-op-navio').focus();
+        return;
+      }
+
       const placa = document.getElementById('inp-placa').value.trim().toUpperCase();
       const qtd = parseInt(document.getElementById('inp-qtd').value, 10);
       const lote = document.getElementById('inp-lote').value.trim().toUpperCase();
       const tipoDestino = document.querySelector('input[name="tipo_destino"]:checked').value;
-      const navio = document.getElementById('cfg-navio').value.trim().toUpperCase() || 'NÃO INFORMADO';
-      const viagemNavio = document.getElementById('cfg-viagem').value.trim().toUpperCase() || `V01/${new Date().getFullYear()}`;
       const data = document.getElementById('cfg-data').value;
       const periodo = document.getElementById('cfg-periodo').value;
 
@@ -1005,8 +1091,8 @@
         seq: guias.length + 1,
         data: data,
         periodo: periodo,
-        navio: navio,
-        viagemNavio: viagemNavio,
+        navio: activeOp.navio,
+        viagemNavio: activeOp.id,
         porao: document.getElementById('cfg-porao').value,
         terno: document.getElementById('cfg-terno').value || 'N/I',
         lote: lote,
@@ -1031,9 +1117,8 @@
       guias.unshift(newGuia);
       saveGuias(guias);
 
-      const opKey = makeOpKey(navio, viagemNavio);
       const planoItem = getLotesPlanoAtivo().find(l => l.codigo === lote);
-      const totalLoteAgora = getDischargedByLote(opKey)[lote] || 0;
+      const totalLoteAgora = getDischargedByLote(activeOp.id)[lote] || 0;
       if (planoItem && totalLoteAgora > planoItem.qtdPrevista) {
         showToast(`Guia ${newGuia.id} emitida! Aviso: Lote ${lote} excedeu o previsto (${totalLoteAgora}/${planoItem.qtdPrevista} bags).`);
       } else {
@@ -1057,7 +1142,7 @@
       document.getElementById('edit-lote').value = g.lote;
       document.getElementById('edit-tipo-destino').value = g.tipoDestino || 'EXTERNO';
       document.getElementById('edit-navio').value = g.navio;
-      document.getElementById('edit-viagem').value = g.viagemNavio || `V01/${new Date().getFullYear()}`;
+      document.getElementById('edit-viagem').value = g.viagemNavio;
       document.getElementById('edit-porao').value = g.porao;
       document.getElementById('edit-terno').value = g.terno;
       document.getElementById('edit-data').value = g.data;
@@ -1084,8 +1169,6 @@
       g.placa = document.getElementById('edit-placa').value.trim().toUpperCase();
       g.qtd = newQtd;
       g.lote = document.getElementById('edit-lote').value.trim().toUpperCase();
-      g.navio = document.getElementById('edit-navio').value.trim().toUpperCase();
-      g.viagemNavio = document.getElementById('edit-viagem').value.trim().toUpperCase();
       g.porao = document.getElementById('edit-porao').value;
       g.terno = document.getElementById('edit-terno').value.trim() || 'N/I';
       g.data = document.getElementById('edit-data').value;
@@ -1170,7 +1253,7 @@
             </div>
             <div>
               <div class="font-bold text-sm text-slate-900">${g.qtd} Big Bags <span class="text-slate-400 font-normal">•</span> <span class="text-sky-700">Lote ${g.lote}</span></div>
-              <div class="text-[11px] text-slate-500">${g.id} • ${g.navio} (${g.viagemNavio || '-'}) • ${g.porao} • Terno ${g.terno} • Cais: ${g.horaCais}</div>
+              <div class="text-[11px] text-slate-500">${g.id} • ${g.navio} (${g.viagemNavio}) • ${g.porao} • Terno ${g.terno} • Cais: ${g.horaCais}</div>
             </div>
           </div>
           <div class="flex items-center gap-2">
@@ -1183,7 +1266,7 @@
       `).join('');
     }
 
-    // ==================== GATE LOGIC (INDEPENDENTE DO TURNO) ====================
+    // ==================== GATE LOGIC ====================
     function renderGateChips() {
       const guias = getGuias().filter(g => g.status === 'AGUARDANDO_GATE');
       const el = document.getElementById('gate-waiting-chips');
@@ -1227,7 +1310,7 @@
               <div><span class="text-slate-400 block">Placa</span><strong class="text-base text-slate-900">${guia.placa}</strong></div>
               <div><span class="text-slate-400 block">Quantidade</span><strong class="text-base text-sky-700">${guia.qtd} Big Bags</strong></div>
               <div><span class="text-slate-400 block">Lote</span><strong class="text-slate-900">${guia.lote}</strong></div>
-              <div><span class="text-slate-400 block">Navio / Viagem</span><strong class="text-slate-800">${guia.navio} (${guia.viagemNavio || '-'})</strong></div>
+              <div><span class="text-slate-400 block">Navio / ID</span><strong class="text-slate-800">${guia.navio} (${guia.viagemNavio})</strong></div>
               <div><span class="text-slate-400 block">Porão / Terno</span><strong class="text-slate-800">${guia.porao} • Terno ${guia.terno}</strong></div>
               <div><span class="text-slate-400 block">Saída do Cais</span><strong class="text-slate-800">${guia.horaCais}</strong></div>
             </div>
@@ -1268,7 +1351,7 @@
       lookupGatePlate();
     }
 
-    // ==================== DESTINO LOGIC (INDEPENDENTE DO TURNO) ====================
+    // ==================== DESTINO LOGIC ====================
     function renderDestinoChips() {
       const guias = getGuias().filter(g => g.status === 'VISADO_EM_TRANSITO');
       const el = document.getElementById('destino-transit-chips');
@@ -1322,7 +1405,7 @@
               <div><span class="text-slate-400 block">Placa</span><strong class="text-base text-slate-900">${guia.placa}</strong></div>
               <div><span class="text-slate-400 block">Qtd. Embarcada</span><strong class="text-base text-emerald-700">${guia.qtd} Big Bags</strong></div>
               <div><span class="text-slate-400 block">Lote</span><strong class="text-slate-900">${guia.lote}</strong></div>
-              <div><span class="text-slate-400 block">Navio / Viagem</span><strong class="text-slate-800">${guia.navio} (${guia.viagemNavio || '-'})</strong></div>
+              <div><span class="text-slate-400 block">Navio / ID</span><strong class="text-slate-800">${guia.navio} (${guia.viagemNavio})</strong></div>
               <div><span class="text-slate-400 block">Porão / Terno</span><strong class="text-slate-800">${guia.porao} • Terno ${guia.terno}</strong></div>
               <div><span class="text-slate-400 block">Visto Gate Porto</span><strong class="text-slate-800">${guia.horaGate} ✓</strong></div>
             </div>
@@ -1404,20 +1487,23 @@
     function populateReportOpSelect() {
       const sel = document.getElementById('rep-filter-op');
       const curVal = sel.value;
-      const activeKey = getActiveOpKey();
-      const opsSet = new Set([activeKey]);
-      getGuias().forEach(g => opsSet.add(makeOpKey(g.navio, g.viagemNavio)));
+      const ops = getOperations();
+      const activeId = getActiveOpId();
 
-      const ops = Array.from(opsSet);
-      sel.innerHTML = ops.map(op => `<option value="${op}">${op}</option>`).join('');
-      sel.value = ops.includes(curVal) ? curVal : activeKey;
+      if (ops.length === 0) {
+        sel.innerHTML = '<option value="">Nenhuma operação</option>';
+        return;
+      }
+
+      sel.innerHTML = ops.map(o => `<option value="${o.id}">${o.navio} — ${o.id}</option>`).join('');
+      sel.value = ops.some(o => o.id === curVal) ? curVal : activeId;
     }
 
     function getFilteredReportGuias() {
-      const selectedOp = document.getElementById('rep-filter-op').value || getActiveOpKey();
+      const selectedOpId = document.getElementById('rep-filter-op').value || getActiveOpId();
       const statusFilter = document.getElementById('filter-status').value;
 
-      let list = getGuias().filter(g => makeOpKey(g.navio, g.viagemNavio) === selectedOp);
+      let list = getGuias().filter(g => g.viagemNavio === selectedOpId);
 
       if (reportMode === 'PERIODO') {
         const fData = document.getElementById('rep-filter-data').value;
@@ -1426,15 +1512,15 @@
         if (fPer && fPer !== 'ALL') list = list.filter(g => g.periodo === fPer);
       }
 
-      if (statusFilter !== 'ALL') {
-        list = list.filter(g => g.status === statusFilter);
-      }
+      if (statusFilter !== 'ALL') list = list.filter(g => g.status === statusFilter);
       return list;
     }
 
     function renderReport() {
       populateReportOpSelect();
-      const selectedOp = document.getElementById('rep-filter-op').value || getActiveOpKey();
+      const selectedOpId = document.getElementById('rep-filter-op').value || getActiveOpId();
+      const opObj = getOperations().find(o => o.id === selectedOpId);
+      const opLabel = getOpLabel(opObj);
       const filtered = getFilteredReportGuias();
 
       const titleEl = document.getElementById('report-title');
@@ -1444,10 +1530,10 @@
         const fData = document.getElementById('rep-filter-data').value;
         const fPer = document.getElementById('rep-filter-periodo').value;
         titleEl.textContent = 'Relatório por Período';
-        subEl.textContent = `Operação: ${selectedOp} • Data: ${formatDateBR(fData)} • Período: ${fPer === 'ALL' ? 'Todos' : fPer}`;
+        subEl.textContent = `Operação: ${opLabel} • Data: ${formatDateBR(fData)} • Período: ${fPer === 'ALL' ? 'Todos' : fPer}`;
       } else {
         titleEl.textContent = 'Relatório Geral da Operação (Todas as Viagens do Navio)';
-        subEl.textContent = `Operação: ${selectedOp} • Consolidado completo de todos os dias e turnos`;
+        subEl.textContent = `Operação: ${opLabel} • Consolidado completo de todos os dias e turnos`;
       }
 
       const totalBags = filtered.reduce((s, g) => s + g.qtd, 0);
@@ -1506,12 +1592,14 @@
 
     // ==================== VIEW 5: PLANO & PROGRESSO ====================
     function renderPlanoView() {
-      const opKey = getActiveOpKey();
+      const activeOp = getActiveOp();
+      const opId = activeOp ? activeOp.id : '';
+      const opLabel = getOpLabel(activeOp);
       const lotes = getLotesPlanoAtivo();
-      const guiasOp = getGuias().filter(g => makeOpKey(g.navio, g.viagemNavio) === opKey);
-      const dischargedMap = getDischargedByLote(opKey);
+      const guiasOp = opId ? getGuias().filter(g => g.viagemNavio === opId) : [];
+      const dischargedMap = getDischargedByLote(opId);
 
-      document.getElementById('plano-op-subtitle').textContent = `Operação ativa: ${opKey}`;
+      document.getElementById('plano-op-subtitle').textContent = `Operação ativa: ${opLabel}`;
 
       const combined = lotes.map(l => ({
         codigo: l.codigo,
@@ -1544,7 +1632,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div>
             <h2 class="font-bold text-slate-900 text-base">Progresso Geral da Operação</h2>
-            <p class="text-xs text-slate-500">Operação: <strong>${opKey}</strong> • ${lotes.length} lotes no plano (${lotesConcluidos} concluídos)</p>
+            <p class="text-xs text-slate-500">Operação: <strong>${opLabel}</strong> • ${lotes.length} lotes no plano (${lotesConcluidos} concluídos)</p>
           </div>
           <div class="text-right">
             <span class="text-2xl font-extrabold text-sky-700">${pctGeral}%</span>
@@ -1649,7 +1737,8 @@
     }
 
     function addSingleLote() {
-      const opKey = getActiveOpKey();
+      const opId = getActiveOpId();
+      if (!opId) { showToast('Cadastre um navio na Aba 1 antes de adicionar lotes.'); return; }
       const cod = document.getElementById('add-lote-cod').value.trim().toUpperCase();
       const qtd = parseInt(document.getElementById('add-lote-qtd').value, 10);
       const porao = document.getElementById('add-lote-porao').value;
@@ -1657,27 +1746,28 @@
       if (!cod || !qtd || qtd <= 0) { showToast('Informe o código do lote e a quantidade prevista.'); return; }
 
       const all = getAllLotesPlano();
-      const idx = all.findIndex(l => l.opKey === opKey && l.codigo === cod);
-      if (idx >= 0) all[idx] = { opKey, codigo: cod, porao, qtdPrevista: qtd };
-      else all.push({ opKey, codigo: cod, porao, qtdPrevista: qtd });
+      const idx = all.findIndex(l => l.opId === opId && l.codigo === cod);
+      if (idx >= 0) all[idx] = { opId, codigo: cod, porao, qtdPrevista: qtd };
+      else all.push({ opId, codigo: cod, porao, qtdPrevista: qtd });
 
       saveAllLotesPlano(all);
       document.getElementById('add-lote-cod').value = '';
       document.getElementById('add-lote-qtd').value = '';
-      showToast(`Lote ${cod} salvo na operação ${opKey}!`);
+      showToast(`Lote ${cod} salvo na operação ${opId}!`);
     }
 
     function removeLotePlano(codigo) {
-      const opKey = getActiveOpKey();
-      const all = getAllLotesPlano().filter(l => !(l.opKey === opKey && l.codigo === codigo));
+      const opId = getActiveOpId();
+      const all = getAllLotesPlano().filter(l => !(l.opId === opId && l.codigo === codigo));
       saveAllLotesPlano(all);
       showToast(`Lote ${codigo} removido.`);
     }
 
     function clearLotesPlano() {
-      const opKey = getActiveOpKey();
-      if (!confirm(`Limpar todos os lotes do plano de ${opKey}?`)) return;
-      const all = getAllLotesPlano().filter(l => l.opKey !== opKey);
+      const opId = getActiveOpId();
+      if (!opId) return;
+      if (!confirm(`Limpar todos os lotes do plano da operação ${opId}?`)) return;
+      const all = getAllLotesPlano().filter(l => l.opId !== opId);
       saveAllLotesPlano(all);
       showToast('Lotes da operação atual limpos.');
     }
@@ -1785,22 +1875,23 @@
     }
 
     function confirmImportPreview() {
-      const opKey = getActiveOpKey();
+      const opId = getActiveOpId();
+      if (!opId) { showToast('Cadastre um navio na Aba 1 antes de importar lotes.'); return; }
       const valid = previewRows.filter(r => r.codigo.trim() && r.qtdPrevista > 0);
       if (valid.length === 0) { showToast('Nenhum lote válido para importar.'); return; }
 
       const all = getAllLotesPlano();
       valid.forEach(item => {
         const cod = item.codigo.trim().toUpperCase();
-        const idx = all.findIndex(l => l.opKey === opKey && l.codigo === cod);
-        if (idx >= 0) all[idx] = { opKey, codigo: cod, porao: item.porao, qtdPrevista: item.qtdPrevista };
-        else all.push({ opKey, codigo: cod, porao: item.porao, qtdPrevista: item.qtdPrevista });
+        const idx = all.findIndex(l => l.opId === opId && l.codigo === cod);
+        if (idx >= 0) all[idx] = { opId, codigo: cod, porao: item.porao, qtdPrevista: item.qtdPrevista };
+        else all.push({ opId, codigo: cod, porao: item.porao, qtdPrevista: item.qtdPrevista });
       });
 
       saveAllLotesPlano(all);
       closePreview();
       document.getElementById('paste-lotes-input').value = '';
-      showToast(`${valid.length} lote(s) importado(s) para ${opKey}!`);
+      showToast(`${valid.length} lote(s) importado(s) para ${opId}!`);
     }
 
     // ==================== NAVEGAÇÃO & EXPORT ====================
@@ -1825,7 +1916,7 @@
     function exportCSV() {
       const list = getFilteredReportGuias();
       if (list.length === 0) { showToast('Não há dados no relatório atual para exportar.'); return; }
-      const headers = ['ID', 'Navio', 'Viagem_Op', 'Data', 'Periodo', 'Porao', 'Terno', 'Lote', 'Placa', 'Qtd_Bags', 'Qtd_Recebida', 'Hora_Cais', 'Hora_Gate', 'Agente_Gate', 'Hora_Destino', 'Recebedor_Destino', 'Status', 'Obs'];
+      const headers = ['ID', 'Navio', 'ID_Operacao', 'Data', 'Periodo', 'Porao', 'Terno', 'Lote', 'Placa', 'Qtd_Bags', 'Qtd_Recebida', 'Hora_Cais', 'Hora_Gate', 'Agente_Gate', 'Hora_Destino', 'Recebedor_Destino', 'Status', 'Obs'];
       const rows = list.map(g => [
         g.id, g.navio, g.viagemNavio || '', g.data, g.periodo, g.porao, g.terno, g.lote, g.placa, g.qtd,
         g.qtdRecebida ?? '', g.horaCais, g.horaGate ?? '', g.agenteGate ?? '',
@@ -1844,21 +1935,25 @@
 
     function seedDemoData() {
       const nowShift = getCurrentShiftInfo();
-      const opKey = makeOpKey('PELICAN ARROW', 'V01/2026');
+      const opId = `OP-${new Date().getFullYear()}-001`;
+      const ops = getOperations();
+      if (!ops.some(o => o.id === opId)) {
+        ops.unshift({ id: opId, navio: 'PELICAN ARROW', createdAt: new Date().toISOString() });
+        saveOperations(ops);
+      }
 
-      const allLotes = getAllLotesPlano().filter(l => l.opKey !== opKey);
+      const allLotes = getAllLotesPlano().filter(l => l.opId !== opId);
       allLotes.push(
-        { opKey, codigo: '3774', porao: 'Porão 5', qtdPrevista: 120 },
-        { opKey, codigo: '3775', porao: 'Porão 5', qtdPrevista: 80 },
-        { opKey, codigo: '4102', porao: 'Porão 3', qtdPrevista: 100 }
+        { opId, codigo: '3774', porao: 'Porão 5', qtdPrevista: 120 },
+        { opId, codigo: '3775', porao: 'Porão 5', qtdPrevista: 80 },
+        { opId, codigo: '4102', porao: 'Porão 3', qtdPrevista: 100 }
       );
       localStorage.setItem(STORAGE_KEY_LOTES, JSON.stringify(allLotes));
 
       const cfg = {
         data: nowShift.data,
         periodo: nowShift.periodo,
-        navio: 'PELICAN ARROW',
-        viagemNavio: 'V01/2026',
+        opId: opId,
         porao: 'Porão 5',
         terno: '2',
         lote: '3774'
@@ -1868,26 +1963,26 @@
 
       const demo = [
         {
-          id: 'IMB-003', seq: 3, data: nowShift.data, periodo: nowShift.periodo, navio: 'PELICAN ARROW', viagemNavio: 'V01/2026',
+          id: 'IMB-003', seq: 3, data: nowShift.data, periodo: nowShift.periodo, navio: 'PELICAN ARROW', viagemNavio: opId,
           porao: 'Porão 5', terno: '2', lote: '3774', placa: 'RKT4E19', qtd: 20, tipoDestino: 'EXTERNO',
           horaCais: '04:10', horaGate: null, agenteGate: null, horaDestino: null, recebedorDestino: null,
           qtdRecebida: null, obsDestino: '', status: 'AGUARDANDO_GATE'
         },
         {
-          id: 'IMB-002', seq: 2, data: nowShift.data, periodo: nowShift.periodo, navio: 'PELICAN ARROW', viagemNavio: 'V01/2026',
+          id: 'IMB-002', seq: 2, data: nowShift.data, periodo: nowShift.periodo, navio: 'PELICAN ARROW', viagemNavio: opId,
           porao: 'Porão 5', terno: '2', lote: '3774', placa: 'QJX9B88', qtd: 24, tipoDestino: 'EXTERNO',
           horaCais: '03:45', horaGate: '03:58', agenteGate: 'Gate Portaria 01', horaDestino: null, recebedorDestino: null,
           qtdRecebida: null, obsDestino: '', status: 'VISADO_EM_TRANSITO'
         },
         {
-          id: 'IMB-001', seq: 1, data: nowShift.data, periodo: '19:00 - 01:00', navio: 'PELICAN ARROW', viagemNavio: 'V01/2026',
+          id: 'IMB-001', seq: 1, data: nowShift.data, periodo: '19:00 - 01:00', navio: 'PELICAN ARROW', viagemNavio: opId,
           porao: 'Porão 3', terno: '1', lote: '4102', placa: 'MHA2C41', qtd: 20, tipoDestino: 'EXTERNO',
           horaCais: '22:15', horaGate: '22:30', agenteGate: 'Gate Portaria 01', horaDestino: '23:05', recebedorDestino: 'João (Armazém Sul)',
           qtdRecebida: 20, obsDestino: 'OK', status: 'ENTREGUE'
         }
       ];
       saveGuias(demo);
-      showToast('Operação de exemplo carregada (com viagens no turno atual e no turno anterior)!');
+      showToast(`Exemplo carregado: PELICAN ARROW (${opId})!`);
     }
 
     // Init
