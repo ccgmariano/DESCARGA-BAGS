@@ -131,7 +131,6 @@
           <div class="col-span-2">
             <label class="block text-xs font-semibold text-slate-600 mb-1">Navio / Operação (ID automático)</label>
             <select id="cfg-op-select" onchange="onOpSelectChange()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
-            <!-- Caixa rápida para cadastrar novo navio/operação -->
             <div id="new-op-box" class="hidden mt-1.5 flex gap-1.5">
               <input type="text" id="new-op-navio" placeholder="Nome do Navio (Ex: PELICAN ARROW)" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
               <button type="button" onclick="confirmNewOperation()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Salvar</button>
@@ -273,7 +272,7 @@
 
         <h2 class="font-bold text-slate-900 text-lg mb-1">Conferência & Visto de Saída</h2>
         <p class="text-xs text-slate-500 mb-4">
-          Viagens pendentes permanecem listadas aqui mesmo após a virada do turno, até receberem o visto de saída.
+          Se a quantidade conferida na cancela for diferente da emitida no cais, edite o campo abaixo para disparar o alerta de divergência ao conferente.
         </p>
 
         <div class="flex gap-2">
@@ -541,8 +540,8 @@
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <div>
-          <h3 class="font-bold text-slate-900 text-base">Editar Guia / Viagem</h3>
-          <p id="edit-guia-subtitle" class="text-xs text-slate-500">As alterações refletem em todas as etapas (Cais, Gate, Destino e Relatórios).</p>
+          <h3 class="font-bold text-slate-900 text-base">Editar Guia / Viagem (Cais)</h3>
+          <p id="edit-guia-subtitle" class="text-xs text-slate-500">A edição no Cais sincroniza Gate, Destino e Relatórios e limpa eventuais divergências.</p>
         </div>
         <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
       </div>
@@ -631,7 +630,7 @@
             Cancelar
           </button>
           <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold">
-            Salvar Alterações
+            Salvar & Sincronizar Tudo
           </button>
         </div>
       </form>
@@ -759,14 +758,10 @@
 
     function confirmNewOperation() {
       const navio = document.getElementById('new-op-navio').value.trim().toUpperCase();
-      if (!navio) {
-        showToast('Digite o nome do navio para criar a operação.');
-        return;
-      }
+      if (!navio) { showToast('Digite o nome do navio para criar a operação.'); return; }
       const ops = getOperations();
       const newId = generateNextOpId();
-      const newOp = { id: newId, navio: navio, createdAt: new Date().toISOString() };
-      ops.unshift(newOp);
+      ops.unshift({ id: newId, navio: navio, createdAt: new Date().toISOString() });
       saveOperations(ops);
       renderOpSelect(newId);
       saveShiftConfig();
@@ -1056,7 +1051,25 @@
       }
     }
 
-    // ==================== EMISSÃO & EDIÇÃO DE GUIA ====================
+    // ==================== HELPER DE DIVERGÊNCIA ====================
+    function hasDivergence(g) {
+      const gateDiff = g.qtdGate !== null && g.qtdGate !== undefined && g.qtdGate !== g.qtd;
+      const destDiff = g.qtdRecebida !== null && g.qtdRecebida !== undefined && g.qtdRecebida !== g.qtd;
+      return gateDiff || destDiff || g.status === 'DIVERGENCIA';
+    }
+
+    function divergenceDetailText(g) {
+      const parts = [];
+      if (g.qtdGate !== null && g.qtdGate !== undefined && g.qtdGate !== g.qtd) {
+        parts.push(`Gate: ${g.qtdGate}`);
+      }
+      if (g.qtdRecebida !== null && g.qtdRecebida !== undefined && g.qtdRecebida !== g.qtd) {
+        parts.push(`Destino: ${g.qtdRecebida}`);
+      }
+      return parts.join(' | ');
+    }
+
+    // ==================== EMISSÃO & EDIÇÃO DE GUIA (CAIS MANDA EM TUDO) ====================
     function createGuia(e) {
       e.preventDefault();
       syncDefaultLote();
@@ -1102,6 +1115,7 @@
         horaCais: nowTimeStr(),
         horaGate: null,
         agenteGate: null,
+        qtdGate: null,
         horaDestino: null,
         recebedorDestino: null,
         qtdRecebida: null,
@@ -1112,6 +1126,7 @@
       if (tipoDestino === 'INTERNO') {
         newGuia.horaGate = 'INTERNO';
         newGuia.agenteGate = 'Dispensado (Armazém Interno)';
+        newGuia.qtdGate = qtd;
       }
 
       guias.unshift(newGuia);
@@ -1136,7 +1151,7 @@
       if (!g) return;
 
       document.getElementById('edit-id').value = g.id;
-      document.getElementById('edit-guia-subtitle').textContent = `Editando ${g.id} — alterações refletem em Cais, Gate, Destino e Relatórios.`;
+      document.getElementById('edit-guia-subtitle').textContent = `Editando ${g.id} — a quantidade salva aqui atualiza Gate, Destino e Relatórios.`;
       document.getElementById('edit-placa').value = g.placa;
       document.getElementById('edit-qtd').value = g.qtd;
       document.getElementById('edit-lote').value = g.lote;
@@ -1174,40 +1189,49 @@
       g.data = document.getElementById('edit-data').value;
       g.periodo = document.getElementById('edit-periodo').value;
 
-      if (newTipo !== g.tipoDestino && g.status !== 'ENTREGUE' && g.status !== 'DIVERGENCIA') {
+      // O Cais manda em tudo: sincroniza Gate e Destino com a nova quantidade e limpa divergência
+      if (g.horaGate) {
+        g.qtdGate = newQtd;
+      }
+      if (g.horaDestino) {
+        g.qtdRecebida = newQtd;
+        g.status = 'ENTREGUE';
+      }
+
+      if (newTipo !== g.tipoDestino && !g.horaDestino) {
         g.tipoDestino = newTipo;
         if (newTipo === 'INTERNO') {
           g.status = 'VISADO_EM_TRANSITO';
           g.horaGate = 'INTERNO';
           g.agenteGate = 'Dispensado (Armazém Interno)';
+          g.qtdGate = newQtd;
         } else {
           g.status = 'AGUARDANDO_GATE';
           g.horaGate = null;
           g.agenteGate = null;
+          g.qtdGate = null;
         }
-      }
-
-      if (g.qtdRecebida !== null) {
-        g.status = g.qtdRecebida === g.qtd ? 'ENTREGUE' : 'DIVERGENCIA';
       }
 
       saveGuias(guias);
       closeEditModal();
-      showToast(`Guia ${g.id} atualizada em todas as etapas!`);
+      showToast(`Guia ${g.id} atualizada e sincronizada em todas as etapas (${newQtd} bags)!`);
     }
 
-    function statusBadge(status) {
-      switch (status) {
+    function statusBadge(g) {
+      const divText = divergenceDetailText(g);
+      if (hasDivergence(g)) {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">Divergência${divText ? ' (' + divText + ')' : ''}</span>`;
+      }
+      switch (g.status) {
         case 'AGUARDANDO_GATE':
           return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Aguardando Gate</span>';
         case 'VISADO_EM_TRANSITO':
           return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200">Em Trânsito</span>';
         case 'ENTREGUE':
           return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Entregue</span>';
-        case 'DIVERGENCIA':
-          return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">Divergência</span>';
         default:
-          return status;
+          return g.status;
       }
     }
 
@@ -1246,7 +1270,7 @@
       }
 
       container.innerHTML = guias.map(g => `
-        <div class="border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50 transition">
+        <div class="border ${hasDivergence(g) ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200'} rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50 transition">
           <div class="flex items-center gap-3">
             <div class="bg-slate-900 text-white font-extrabold text-sm px-2.5 py-1.5 rounded-lg tracking-wider">
               ${g.placa}
@@ -1257,7 +1281,7 @@
             </div>
           </div>
           <div class="flex items-center gap-2">
-            ${statusBadge(g.status)}
+            ${statusBadge(g)}
             <button type="button" onclick="openEditModal('${g.id}')" class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-300 transition">
               Editar
             </button>
@@ -1266,7 +1290,7 @@
       `).join('');
     }
 
-    // ==================== GATE LOGIC ====================
+    // ==================== GATE LOGIC (COM EDIÇÃO DE QTD CONFERIDA) ====================
     function renderGateChips() {
       const guias = getGuias().filter(g => g.status === 'AGUARDANDO_GATE');
       const el = document.getElementById('gate-waiting-chips');
@@ -1308,18 +1332,25 @@
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-white p-3.5 rounded-xl border border-amber-200 text-xs">
               <div><span class="text-slate-400 block">Placa</span><strong class="text-base text-slate-900">${guia.placa}</strong></div>
-              <div><span class="text-slate-400 block">Quantidade</span><strong class="text-base text-sky-700">${guia.qtd} Big Bags</strong></div>
+              <div><span class="text-slate-400 block">Qtd. Cais (Nota)</span><strong class="text-base text-sky-700">${guia.qtd} Big Bags</strong></div>
               <div><span class="text-slate-400 block">Lote</span><strong class="text-slate-900">${guia.lote}</strong></div>
               <div><span class="text-slate-400 block">Navio / ID</span><strong class="text-slate-800">${guia.navio} (${guia.viagemNavio})</strong></div>
               <div><span class="text-slate-400 block">Porão / Terno</span><strong class="text-slate-800">${guia.porao} • Terno ${guia.terno}</strong></div>
               <div><span class="text-slate-400 block">Saída do Cais</span><strong class="text-slate-800">${guia.horaCais}</strong></div>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Identificação do Agente / Conferente do Gate</label>
-              <input type="text" id="gate-agente-nome" value="Gate Portaria 01" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium bg-white" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Qtd. Conferida no Gate</label>
+                <input type="number" id="gate-qtd-conferida" value="${guia.qtd}" min="0" max="100" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold bg-white" />
+                <p class="text-[11px] text-slate-400 mt-1">Altere se contar diferente do cais.</p>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Agente / Conferente do Gate</label>
+                <input type="text" id="gate-agente-nome" value="Gate Portaria 01" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium bg-white" />
+              </div>
             </div>
             <button onclick="confirmGateExit('${guia.id}')" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold py-3.5 rounded-xl shadow-sm transition text-sm">
-              Reter 1ª Via Digital & Carimbar Visto de Saída (Liberar para Destino)
+              Reter 1ª Via Digital & Carimbar Visto de Saída
             </button>
           </div>
         `;
@@ -1328,9 +1359,9 @@
           <div class="border border-slate-200 bg-slate-50 rounded-2xl p-4 space-y-2">
             <div class="flex items-center justify-between">
               <strong class="text-sm text-slate-900">Guia ${guia.id} • Placa ${guia.placa}</strong>
-              ${statusBadge(guia.status)}
+              ${statusBadge(guia)}
             </div>
-            <p class="text-xs text-slate-600">Esta guia já passou pelo Gate às <strong>${guia.horaGate}</strong> (${guia.agenteGate}) com <strong>${guia.qtd} big bags</strong> (Lote ${guia.lote}).</p>
+            <p class="text-xs text-slate-600">Esta guia já passou pelo Gate às <strong>${guia.horaGate}</strong> (${guia.agenteGate}). Qtd. Cais: <strong>${guia.qtd}</strong> | Qtd. Gate: <strong>${guia.qtdGate ?? guia.qtd}</strong>.</p>
           </div>
         `;
       }
@@ -1338,6 +1369,7 @@
 
     function confirmGateExit(guiaId) {
       const agente = document.getElementById('gate-agente-nome').value.trim() || 'Gate Porto';
+      const qtdGate = parseInt(document.getElementById('gate-qtd-conferida').value, 10);
       const guias = getGuias();
       const idx = guias.findIndex(g => g.id === guiaId);
       if (idx === -1) return;
@@ -1345,9 +1377,14 @@
       guias[idx].status = 'VISADO_EM_TRANSITO';
       guias[idx].horaGate = nowTimeStr();
       guias[idx].agenteGate = agente;
+      guias[idx].qtdGate = isNaN(qtdGate) ? guias[idx].qtd : qtdGate;
       saveGuias(guias);
 
-      showToast(`Saída visada no Gate para ${guias[idx].placa}! Guia liberada para o destino.`);
+      if (guias[idx].qtdGate !== guias[idx].qtd) {
+        showToast(`ALERTA DE DIVERGÊNCIA no Gate: ${guias[idx].placa} (Cais: ${guias[idx].qtd} vs Gate: ${guias[idx].qtdGate})!`);
+      } else {
+        showToast(`Saída visada no Gate para ${guias[idx].placa}! Guia liberada para o destino.`);
+      }
       lookupGatePlate();
     }
 
@@ -1403,11 +1440,11 @@
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-white p-3.5 rounded-xl border border-emerald-200 text-xs">
               <div><span class="text-slate-400 block">Placa</span><strong class="text-base text-slate-900">${guia.placa}</strong></div>
-              <div><span class="text-slate-400 block">Qtd. Embarcada</span><strong class="text-base text-emerald-700">${guia.qtd} Big Bags</strong></div>
+              <div><span class="text-slate-400 block">Qtd. Cais (Nota)</span><strong class="text-base text-emerald-700">${guia.qtd} Big Bags</strong></div>
               <div><span class="text-slate-400 block">Lote</span><strong class="text-slate-900">${guia.lote}</strong></div>
               <div><span class="text-slate-400 block">Navio / ID</span><strong class="text-slate-800">${guia.navio} (${guia.viagemNavio})</strong></div>
               <div><span class="text-slate-400 block">Porão / Terno</span><strong class="text-slate-800">${guia.porao} • Terno ${guia.terno}</strong></div>
-              <div><span class="text-slate-400 block">Visto Gate Porto</span><strong class="text-slate-800">${guia.horaGate} ✓</strong></div>
+              <div><span class="text-slate-400 block">Visto Gate Porto</span><strong class="text-slate-800">${guia.horaGate} (${guia.qtdGate ?? guia.qtd} bags)</strong></div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -1433,7 +1470,7 @@
           <div class="border border-slate-200 bg-slate-50 rounded-2xl p-4 space-y-2">
             <div class="flex items-center justify-between">
               <strong class="text-sm text-slate-900">Guia ${guia.id} • Placa ${guia.placa}</strong>
-              ${statusBadge(guia.status)}
+              ${statusBadge(guia)}
             </div>
             <p class="text-xs text-slate-600">Recebida às <strong>${guia.horaDestino}</strong> por <strong>${guia.recebedorDestino}</strong> (${guia.qtdRecebida}/${guia.qtd} big bags).</p>
           </div>
@@ -1459,7 +1496,7 @@
 
       saveGuias(guias);
       showToast(hasDiff
-        ? `Recebimento registrado com DIVERGÊNCIA (${qtdRec}/${guias[idx].qtd} bags) para ${guias[idx].placa}.`
+        ? `ALERTA DE DIVERGÊNCIA no Destino (${qtdRec}/${guias[idx].qtd} bags) para ${guias[idx].placa}!`
         : `Entrega confirmada para ${guias[idx].placa}! Ciclo encerrado.`
       );
       lookupDestinoPlate();
@@ -1512,7 +1549,11 @@
         if (fPer && fPer !== 'ALL') list = list.filter(g => g.periodo === fPer);
       }
 
-      if (statusFilter !== 'ALL') list = list.filter(g => g.status === statusFilter);
+      if (statusFilter === 'DIVERGENCIA') {
+        list = list.filter(g => hasDivergence(g));
+      } else if (statusFilter !== 'ALL') {
+        list = list.filter(g => g.status === statusFilter);
+      }
       return list;
     }
 
@@ -1571,18 +1612,18 @@
       }
 
       tbody.innerHTML = filtered.map(g => `
-        <tr class="hover:bg-slate-50">
+        <tr class="hover:bg-slate-50 ${hasDivergence(g) ? 'bg-rose-50/40' : ''}">
           <td class="py-2 px-2.5 font-bold text-slate-700">${g.id}</td>
           <td class="py-2 px-2.5 text-slate-600 whitespace-nowrap">${formatDateBR(g.data)}<span class="block text-[10px] text-slate-400">${g.periodo}</span></td>
           <td class="py-2 px-2.5 font-extrabold text-slate-900 tracking-wider">${g.placa}</td>
           <td class="py-2 px-2.5 text-slate-700 whitespace-nowrap">${g.porao}</td>
           <td class="py-2 px-2.5 text-slate-700">${g.terno}</td>
           <td class="py-2 px-2.5 font-semibold text-sky-800">${g.lote}</td>
-          <td class="py-2 px-2.5 text-center font-extrabold text-slate-900">${g.qtd}${g.qtdRecebida !== null && g.qtdRecebida !== g.qtd ? ` <span class="text-rose-600 block text-[10px]">(Rec: ${g.qtdRecebida})</span>` : ''}</td>
+          <td class="py-2 px-2.5 text-center font-extrabold text-slate-900">${g.qtd}</td>
           <td class="py-2 px-2.5 text-slate-600">${g.horaCais}</td>
           <td class="py-2 px-2.5 text-slate-600">${g.horaGate ? `${g.horaGate}` : '-'}</td>
           <td class="py-2 px-2.5 text-slate-600">${g.horaDestino ? `${g.horaDestino}` : '-'}</td>
-          <td class="py-2 px-2.5">${statusBadge(g.status)}</td>
+          <td class="py-2 px-2.5">${statusBadge(g)}</td>
           <td class="py-2 px-2.5 text-right no-print">
             <button type="button" onclick="openEditModal('${g.id}')" class="text-sky-700 hover:underline font-bold">Editar</button>
           </td>
@@ -1916,11 +1957,11 @@
     function exportCSV() {
       const list = getFilteredReportGuias();
       if (list.length === 0) { showToast('Não há dados no relatório atual para exportar.'); return; }
-      const headers = ['ID', 'Navio', 'ID_Operacao', 'Data', 'Periodo', 'Porao', 'Terno', 'Lote', 'Placa', 'Qtd_Bags', 'Qtd_Recebida', 'Hora_Cais', 'Hora_Gate', 'Agente_Gate', 'Hora_Destino', 'Recebedor_Destino', 'Status', 'Obs'];
+      const headers = ['ID', 'Navio', 'ID_Operacao', 'Data', 'Periodo', 'Porao', 'Terno', 'Lote', 'Placa', 'Qtd_Cais', 'Qtd_Gate', 'Qtd_Destino', 'Hora_Cais', 'Hora_Gate', 'Agente_Gate', 'Hora_Destino', 'Recebedor_Destino', 'Status', 'Obs'];
       const rows = list.map(g => [
         g.id, g.navio, g.viagemNavio || '', g.data, g.periodo, g.porao, g.terno, g.lote, g.placa, g.qtd,
-        g.qtdRecebida ?? '', g.horaCais, g.horaGate ?? '', g.agenteGate ?? '',
-        g.horaDestino ?? '', g.recebedorDestino ?? '', g.status, `"${(g.obsDestino || '').replace(/"/g, '""')}"`
+        g.qtdGate ?? '', g.qtdRecebida ?? '', g.horaCais, g.horaGate ?? '', g.agenteGate ?? '',
+        g.horaDestino ?? '', g.recebedorDestino ?? '', hasDivergence(g) ? 'DIVERGENCIA' : g.status, `"${(g.obsDestino || '').replace(/"/g, '""')}"`
       ].join(';'));
 
       const csv = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
@@ -1965,19 +2006,19 @@
         {
           id: 'IMB-003', seq: 3, data: nowShift.data, periodo: nowShift.periodo, navio: 'PELICAN ARROW', viagemNavio: opId,
           porao: 'Porão 5', terno: '2', lote: '3774', placa: 'RKT4E19', qtd: 20, tipoDestino: 'EXTERNO',
-          horaCais: '04:10', horaGate: null, agenteGate: null, horaDestino: null, recebedorDestino: null,
+          horaCais: '04:10', horaGate: null, agenteGate: null, qtdGate: null, horaDestino: null, recebedorDestino: null,
           qtdRecebida: null, obsDestino: '', status: 'AGUARDANDO_GATE'
         },
         {
           id: 'IMB-002', seq: 2, data: nowShift.data, periodo: nowShift.periodo, navio: 'PELICAN ARROW', viagemNavio: opId,
           porao: 'Porão 5', terno: '2', lote: '3774', placa: 'QJX9B88', qtd: 24, tipoDestino: 'EXTERNO',
-          horaCais: '03:45', horaGate: '03:58', agenteGate: 'Gate Portaria 01', horaDestino: null, recebedorDestino: null,
+          horaCais: '03:45', horaGate: '03:58', agenteGate: 'Gate Portaria 01', qtdGate: 24, horaDestino: null, recebedorDestino: null,
           qtdRecebida: null, obsDestino: '', status: 'VISADO_EM_TRANSITO'
         },
         {
           id: 'IMB-001', seq: 1, data: nowShift.data, periodo: '19:00 - 01:00', navio: 'PELICAN ARROW', viagemNavio: opId,
           porao: 'Porão 3', terno: '1', lote: '4102', placa: 'MHA2C41', qtd: 20, tipoDestino: 'EXTERNO',
-          horaCais: '22:15', horaGate: '22:30', agenteGate: 'Gate Portaria 01', horaDestino: '23:05', recebedorDestino: 'João (Armazém Sul)',
+          horaCais: '22:15', horaGate: '22:30', agenteGate: 'Gate Portaria 01', qtdGate: 20, horaDestino: '23:05', recebedorDestino: 'João (Armazém Sul)',
           qtdRecebida: 20, obsDestino: 'OK', status: 'ENTREGUE'
         }
       ];
