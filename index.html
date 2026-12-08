@@ -6,6 +6,7 @@
   <title>Controle Digital de Guias — Big Bags | Porto de Imbituba</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <!-- Firebase Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -213,7 +214,7 @@
       <!-- ==================== VIEW 1: CONFERENTE DO CAIS ==================== -->
       <section id="view-cais" class="space-y-5">
         <div id="cais-readonly-banner" class="hidden bg-slate-100 border border-slate-300 text-slate-600 text-xs font-semibold px-4 py-2.5 rounded-xl">
-          Modo visualização: apenas <strong>Conferente</strong> ou <strong>Admin</strong> podem emitir e editar guias no Cais.
+          Modo visualização: apenas <strong>Conferente</strong> ou <strong>Admin</strong> podem emitir, editar guias e registrar paralisações no Cais.
         </div>
 
         <!-- Cabeçalho Fixo do Turno -->
@@ -378,6 +379,52 @@
             <div id="cais-recent-list" class="space-y-2.5 overflow-y-auto max-h-[410px] pr-1"></div>
           </div>
         </div>
+
+        <!-- ==================== BLOCO DE PARALISAÇÕES DO PERÍODO ==================== -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-slate-900 text-base">Paralisações do Período</h2>
+              <p class="text-xs text-slate-500">Registre horários sem operação (deixe o Fim em branco se ainda estiver parado e encerre depois).</p>
+            </div>
+            <div id="paralisacoes-total-badge" class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 border border-amber-300">
+              Total parado: 0 min
+            </div>
+          </div>
+
+          <form id="form-paralisacao" onsubmit="createParalisacao(event)" class="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+            <div class="grid grid-cols-2 sm:grid-cols-12 gap-2.5 items-end">
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Início *</label>
+                <input type="time" id="par-inicio" required class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold bg-white" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Fim (opcional)</label>
+                <input type="time" id="par-fim" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold bg-white" />
+              </div>
+              <div class="col-span-2 sm:col-span-6">
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Motivo / Descrição da Paralisação *</label>
+                <input type="text" id="par-motivo" required placeholder="Ex: Chuva forte, falta de caminhão, manutenção..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+              </div>
+              <div class="col-span-2 sm:col-span-2">
+                <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold py-2.5 px-3 rounded-lg text-xs transition">
+                  + Registrar
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-semibold text-slate-500 mr-1">Atalhos:</span>
+              <button type="button" onclick="setQuickMotivo('Chuva')" class="text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-lg">Chuva</button>
+              <button type="button" onclick="setQuickMotivo('Falta de caminhão')" class="text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-lg">Falta de caminhão</button>
+              <button type="button" onclick="setQuickMotivo('Manutenção de guindaste')" class="text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-lg">Guindaste</button>
+              <button type="button" onclick="setQuickMotivo('Troca de terno / refeição')" class="text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-lg">Troca de terno</button>
+              <button type="button" onclick="setQuickMotivo('Abertura / fechamento de porão')" class="text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-lg">Porão</button>
+            </div>
+          </form>
+
+          <div id="cais-paralisacoes-list" class="space-y-2"></div>
+        </div>
       </section>
 
       <!-- ==================== VIEW 2: GATE DE SAÍDA DO PORTO ==================== -->
@@ -497,8 +544,35 @@
           </div>
         </div>
 
-        <div id="report-kpis" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+        <div id="report-kpis" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
 
+        <!-- Gráfico de Produção por Hora -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 id="report-chart-title" class="font-bold text-slate-900 text-base">Produção por Hora (Big Bags)</h2>
+              <p id="report-chart-subtitle" class="text-xs text-slate-500">Ritmo de descarga ao longo dos horários</p>
+            </div>
+            <span id="report-chart-avg" class="text-xs font-bold text-sky-800 bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-lg"></span>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="report-prod-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Resumo de Paralisações no Relatório -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="font-bold text-slate-900 text-base">Paralisações Registradas</h2>
+              <p class="text-xs text-slate-500">Ocorrências de parada no recorte selecionado</p>
+            </div>
+            <span id="report-par-total" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300">Total parado: 0 min</span>
+          </div>
+          <div id="report-paralisacoes-box"></div>
+        </div>
+
+        <!-- Tabela Espelho -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
           <div class="mb-4">
             <h2 id="report-title" class="font-bold text-slate-900 text-base">Espelho Oficial do Conferente</h2>
@@ -567,7 +641,7 @@
           </div>
         </div>
 
-        <!-- Carregar / Gerenciar Lotes (Restrito a Conferente, Gate, Auxiliar de Cais e Admin) -->
+        <!-- Carregar / Gerenciar Lotes -->
         <div id="plano-manage-box" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5 no-print">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -793,6 +867,37 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL DE EDIÇÃO DE PARALISAÇÃO ==================== -->
+  <div id="edit-par-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="font-bold text-slate-900 text-base">Editar Paralisação</h3>
+        <button type="button" onclick="closeEditParModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+      <form onsubmit="saveEditParalisacao(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="edit-par-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Início *</label>
+            <input type="time" id="edit-par-inicio" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Fim</label>
+            <input type="time" id="edit-par-fim" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Motivo / Descrição *</label>
+          <input type="text" id="edit-par-motivo" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeEditParModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold hover:bg-slate-50">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     // ==================== FIREBASE INIT ====================
     const firebaseConfig = {
@@ -816,6 +921,7 @@
     let stateOps = [];
     let stateLotes = [];
     let stateGuias = [];
+    let stateParalisacoes = [];
     let stateUsers = [];
     let unsubs = [];
 
@@ -824,6 +930,7 @@
     let caisFollowsClock = true;
     let reportMode = 'PERIODO';
     let lastValidOpId = '';
+    let prodChart = null;
 
     // ==================== PERMISSÕES ====================
     function roleLabel(role) {
@@ -919,9 +1026,11 @@
       await auth.signOut();
     }
 
+    let dataListenersStarted = false;
     function clearRealtimeListeners() {
       unsubs.forEach(u => { try { u(); } catch (_) {} });
       unsubs = [];
+      dataListenersStarted = false;
     }
 
     auth.onAuthStateChanged(user => {
@@ -957,7 +1066,6 @@
           return;
         }
 
-        // Aprovado: abre o app
         document.getElementById('auth-screen').classList.add('hidden');
         document.getElementById('pending-screen').classList.add('hidden');
         document.getElementById('app-shell').classList.remove('hidden');
@@ -972,7 +1080,6 @@
     });
 
     function applyRolePermissionsUI() {
-      // Admin tab
       const adminTab = document.getElementById('tab-admin');
       const navGrid = document.getElementById('nav-tabs-grid');
       if (isAdmin()) {
@@ -983,23 +1090,20 @@
         navGrid.className = 'grid grid-cols-2 sm:grid-cols-5 gap-2';
       }
 
-      // Banners de somente leitura
       document.getElementById('cais-readonly-banner').classList.toggle('hidden', canEditCais());
       document.getElementById('gate-readonly-banner').classList.toggle('hidden', canEditGate());
       document.getElementById('destino-readonly-banner').classList.toggle('hidden', canEditDestino());
 
-      // Bloqueia formulário do Cais se não for Conferente/Admin
       const caisEditable = canEditCais();
       document.getElementById('cais-form-card').classList.toggle('opacity-60', !caisEditable);
       document.querySelectorAll('#form-create-guia input, #form-create-guia select, #form-create-guia button').forEach(el => {
         el.disabled = !caisEditable;
       });
+      document.getElementById('form-paralisacao').classList.toggle('hidden', !caisEditable);
 
-      // Bloco de gerenciar lotes na Aba 5
       document.getElementById('plano-manage-box').classList.toggle('hidden', !canEditPlano());
     }
 
-    let dataListenersStarted = false;
     function startDataListeners() {
       if (dataListenersStarted) {
         refreshAllViews();
@@ -1024,6 +1128,11 @@
 
       unsubs.push(db.collection('guias').orderBy('seq', 'desc').onSnapshot(snap => {
         stateGuias = snap.docs.map(d => d.data());
+        refreshAllViews();
+      }));
+
+      unsubs.push(db.collection('paralisacoes').orderBy('createdAt', 'desc').onSnapshot(snap => {
+        stateParalisacoes = snap.docs.map(d => d.data());
         refreshAllViews();
       }));
 
@@ -1082,7 +1191,7 @@
       showToast('Usuário atualizado!');
     }
 
-    // ==================== RELÓGIO E PERÍODO ATUAL ====================
+    // ==================== RELÓGIO, PERÍODO E DURAÇÃO ====================
     function getCurrentShiftInfo() {
       const now = new Date();
       const h = now.getHours();
@@ -1113,12 +1222,151 @@
       return `${d}/${m}/${y}`;
     }
 
+    function calcDurationMinutes(inicio, fim) {
+      if (!inicio || !fim) return 0;
+      const [h1, m1] = inicio.split(':').map(Number);
+      const [h2, m2] = fim.split(':').map(Number);
+      if (isNaN(h1) || isNaN(m1) || isNaN(h2) || isNaN(m2)) return 0;
+      let diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+      if (diff < 0) diff += 24 * 60;
+      return diff;
+    }
+
+    function formatMinutes(totalMin) {
+      if (!totalMin || totalMin <= 0) return '0 min';
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      if (h === 0) return `${m} min`;
+      return `${String(h).padStart(2, '0')}h${String(m).padStart(2, '0')}m`;
+    }
+
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.remove('hidden');
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => t.classList.add('hidden'), 3800);
+    }
+
+    // ==================== PARALISAÇÕES ====================
+    function setQuickMotivo(txt) {
+      if (!canEditCais()) return;
+      document.getElementById('par-motivo').value = txt;
+      if (!document.getElementById('par-inicio').value) {
+        document.getElementById('par-inicio').value = nowTimeStr();
+      }
+      document.getElementById('par-motivo').focus();
+    }
+
+    async function createParalisacao(e) {
+      e.preventDefault();
+      if (!canEditCais()) { showToast('Sem permissão para registrar paralisações.'); return; }
+      const activeOp = getActiveOp();
+      if (!activeOp) { showToast('Cadastre ou selecione um Navio / Operação antes.'); return; }
+
+      const inicio = document.getElementById('par-inicio').value;
+      const fim = document.getElementById('par-fim').value || null;
+      const motivo = document.getElementById('par-motivo').value.trim();
+      if (!inicio || !motivo) return;
+
+      const id = `PAR-${Date.now()}`;
+      await db.collection('paralisacoes').doc(id).set({
+        id,
+        opId: activeOp.id,
+        navio: activeOp.navio,
+        data: document.getElementById('cfg-data').value,
+        periodo: document.getElementById('cfg-periodo').value,
+        porao: document.getElementById('cfg-porao').value,
+        terno: document.getElementById('cfg-terno').value || 'N/I',
+        inicio,
+        fim,
+        motivo,
+        conferenteNome: currentUserProfile ? currentUserProfile.nome : '',
+        createdAt: new Date().toISOString()
+      });
+
+      document.getElementById('par-inicio').value = '';
+      document.getElementById('par-fim').value = '';
+      document.getElementById('par-motivo').value = '';
+      showToast('Paralisação registrada!');
+    }
+
+    async function closeParalisacaoNow(id) {
+      if (!canEditCais()) return;
+      await db.collection('paralisacoes').doc(id).update({ fim: nowTimeStr() });
+      showToast('Paralisação encerrada!');
+    }
+
+    function openEditParModal(id) {
+      if (!canEditCais()) return;
+      const p = stateParalisacoes.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('edit-par-id').value = p.id;
+      document.getElementById('edit-par-inicio').value = p.inicio || '';
+      document.getElementById('edit-par-fim').value = p.fim || '';
+      document.getElementById('edit-par-motivo').value = p.motivo || '';
+      document.getElementById('edit-par-modal').classList.remove('hidden');
+    }
+
+    function closeEditParModal() {
+      document.getElementById('edit-par-modal').classList.add('hidden');
+    }
+
+    async function saveEditParalisacao(e) {
+      e.preventDefault();
+      if (!canEditCais()) return;
+      const id = document.getElementById('edit-par-id').value;
+      await db.collection('paralisacoes').doc(id).update({
+        inicio: document.getElementById('edit-par-inicio').value,
+        fim: document.getElementById('edit-par-fim').value || null,
+        motivo: document.getElementById('edit-par-motivo').value.trim()
+      });
+      closeEditParModal();
+      showToast('Paralisação atualizada!');
+    }
+
+    async function deleteParalisacao(id) {
+      if (!canEditCais()) return;
+      if (!confirm('Remover este registro de paralisação?')) return;
+      await db.collection('paralisacoes').doc(id).delete();
+      showToast('Paralisação removida.');
+    }
+
+    function renderCaisParalisacoes() {
+      const fData = document.getElementById('cais-filter-data').value;
+      const fPeriodo = document.getElementById('cais-filter-periodo').value;
+      const list = stateParalisacoes.filter(p => p.data === fData && p.periodo === fPeriodo);
+
+      const totalMin = list.reduce((sum, p) => sum + (p.fim ? calcDurationMinutes(p.inicio, p.fim) : 0), 0);
+      document.getElementById('paralisacoes-total-badge').textContent = `Total parado: ${formatMinutes(totalMin)}`;
+
+      const box = document.getElementById('cais-paralisacoes-list');
+      if (list.length === 0) {
+        box.innerHTML = '<div class="text-center py-4 text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Nenhuma paralisação registrada neste período.</div>';
+        return;
+      }
+
+      const editable = canEditCais();
+      box.innerHTML = list.map(p => {
+        const dur = p.fim ? calcDurationMinutes(p.inicio, p.fim) : null;
+        return `
+          <div class="border ${!p.fim ? 'border-amber-400 bg-amber-50/50' : 'border-slate-200 bg-white'} rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-extrabold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md">${p.inicio} → ${p.fim || 'Em andamento'}</span>
+              <span class="font-bold ${!p.fim ? 'text-amber-700' : 'text-sky-800'}">${p.fim ? formatMinutes(dur) : 'Parado agora'}</span>
+              <span class="text-slate-700 font-medium">— ${p.motivo}</span>
+              <span class="text-[11px] text-slate-400">(${p.porao} • Terno ${p.terno})</span>
+            </div>
+            ${editable ? `
+              <div class="flex items-center gap-1.5">
+                ${!p.fim ? `<button type="button" onclick="closeParalisacaoNow('${p.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1 rounded-lg">Encerrar agora</button>` : ''}
+                <button type="button" onclick="openEditParModal('${p.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2 py-1 rounded-lg border border-slate-300">Editar</button>
+                <button type="button" onclick="deleteParalisacao('${p.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold px-2 py-1 rounded-lg border border-rose-200">✕</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
     }
 
     // ==================== OPERAÇÕES (NAVIO + ID AUTOMÁTICO) ====================
@@ -1401,13 +1649,18 @@
     }
 
     // ==================== FILTRO DE PERÍODO NA ABA 1 ====================
-    function onCaisFilterManualChange() { caisFollowsClock = false; renderCaisList(); }
+    function onCaisFilterManualChange() {
+      caisFollowsClock = false;
+      renderCaisList();
+      renderCaisParalisacoes();
+    }
     function resetCaisFilterToNow() {
       const nowShift = getCurrentShiftInfo();
       caisFollowsClock = true;
       document.getElementById('cais-filter-data').value = nowShift.data;
       document.getElementById('cais-filter-periodo').value = nowShift.periodo;
       renderCaisList();
+      renderCaisParalisacoes();
     }
 
     function checkClockTick() {
@@ -1427,6 +1680,7 @@
             document.getElementById('cfg-periodo').value = nowShift.periodo;
           }
           renderCaisList();
+          renderCaisParalisacoes();
         }
       }
     }
@@ -1845,7 +2099,7 @@
       lookupDestinoPlate();
     }
 
-    // ==================== RELATÓRIO ====================
+    // ==================== RELATÓRIO + GRÁFICO + PARALISAÇÕES ====================
     function setReportMode(mode) {
       reportMode = mode;
       const btnPer = document.getElementById('btn-rep-periodo');
@@ -1890,12 +2144,170 @@
       return list;
     }
 
+    function getFilteredReportParalisacoes() {
+      const selectedOpId = document.getElementById('rep-filter-op').value || getActiveOpId();
+      let list = stateParalisacoes.filter(p => p.opId === selectedOpId);
+      if (reportMode === 'PERIODO') {
+        const fData = document.getElementById('rep-filter-data').value;
+        const fPer = document.getElementById('rep-filter-periodo').value;
+        if (fData) list = list.filter(p => p.data === fData);
+        if (fPer && fPer !== 'ALL') list = list.filter(p => p.periodo === fPer);
+      }
+      return list;
+    }
+
+    function getGuiaHourDate(g) {
+      if (!g.data || !g.horaCais || !g.horaCais.includes(':')) return null;
+      const [y, m, d] = g.data.split('-').map(Number);
+      const hh = parseInt(g.horaCais.split(':')[0], 10);
+      if (isNaN(y) || isNaN(m) || isNaN(d) || isNaN(hh)) return null;
+      const dt = new Date(y, m - 1, d, hh, 0, 0, 0);
+      // No turno 19:00 - 01:00, hora 00:xx pertence ao dia civil seguinte
+      if (g.periodo === '19:00 - 01:00' && hh === 0) dt.setDate(dt.getDate() + 1);
+      return dt;
+    }
+
+    function renderProductionChart(filteredGuias) {
+      const canvas = document.getElementById('report-prod-chart');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      let labels = [];
+      let bagsData = [];
+      let tripsData = [];
+
+      if (reportMode === 'PERIODO') {
+        const fPer = document.getElementById('rep-filter-periodo').value;
+        const shiftHoursMap = {
+          '01:00 - 07:00': ['01', '02', '03', '04', '05', '06'],
+          '07:00 - 13:00': ['07', '08', '09', '10', '11', '12'],
+          '13:00 - 19:00': ['13', '14', '15', '16', '17', '18'],
+          '19:00 - 01:00': ['19', '20', '21', '22', '23', '00']
+        };
+        const baseHours = shiftHoursMap[fPer] || Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+        const bagsMap = {};
+        const tripsMap = {};
+        baseHours.forEach(h => { bagsMap[h] = 0; tripsMap[h] = 0; });
+
+        filteredGuias.forEach(g => {
+          const hh = (g.horaCais || '').split(':')[0]?.padStart(2, '0');
+          if (!hh) return;
+          if (!(hh in bagsMap)) { bagsMap[hh] = 0; tripsMap[hh] = 0; baseHours.push(hh); }
+          bagsMap[hh] += g.qtd;
+          tripsMap[hh] += 1;
+        });
+
+        labels = baseHours.map(h => `${h}:00`);
+        bagsData = baseHours.map(h => bagsMap[h]);
+        tripsData = baseHours.map(h => tripsMap[h]);
+
+        document.getElementById('report-chart-title').textContent = 'Produção por Hora — Período';
+        document.getElementById('report-chart-subtitle').textContent = fPer === 'ALL'
+          ? 'Big Bags embarcados por hora ao longo do dia'
+          : `Big Bags embarcados por hora no turno ${fPer}`;
+      } else {
+        const buckets = new Map();
+        let minTs = Infinity, maxTs = -Infinity;
+
+        filteredGuias.forEach(g => {
+          const dt = getGuiaHourDate(g);
+          if (!dt) return;
+          const ts = dt.getTime();
+          if (ts < minTs) minTs = ts;
+          if (ts > maxTs) maxTs = ts;
+          const prev = buckets.get(ts) || { bags: 0, trips: 0 };
+          prev.bags += g.qtd;
+          prev.trips += 1;
+          buckets.set(ts, prev);
+        });
+
+        const fmtLabel = (ts) => {
+          const d = new Date(ts);
+          return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}h`;
+        };
+
+        if (buckets.size > 0) {
+          const spanHours = Math.round((maxTs - minTs) / 3600000);
+          if (spanHours <= 168) {
+            for (let ts = minTs; ts <= maxTs; ts += 3600000) {
+              const b = buckets.get(ts) || { bags: 0, trips: 0 };
+              labels.push(fmtLabel(ts));
+              bagsData.push(b.bags);
+              tripsData.push(b.trips);
+            }
+          } else {
+            Array.from(buckets.keys()).sort((a, b) => a - b).forEach(ts => {
+              const b = buckets.get(ts);
+              labels.push(fmtLabel(ts));
+              bagsData.push(b.bags);
+              tripsData.push(b.trips);
+            });
+          }
+        }
+
+        document.getElementById('report-chart-title').textContent = 'Produção por Hora — Geral da Operação';
+        document.getElementById('report-chart-subtitle').textContent = 'Linha do tempo horária completa do navio (data e hora)';
+      }
+
+      const activeHours = bagsData.filter(v => v > 0).length;
+      const totalBags = bagsData.reduce((a, b) => a + b, 0);
+      const avg = activeHours > 0 ? Math.round(totalBags / activeHours) : 0;
+      document.getElementById('report-chart-avg').textContent = `Média (horas ativas): ${avg} bags/h`;
+
+      if (prodChart) prodChart.destroy();
+      prodChart = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Big Bags / Hora',
+            data: bagsData,
+            borderColor: '#0284c7',
+            backgroundColor: 'rgba(2, 132, 199, 0.12)',
+            borderWidth: 2.5,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            pointBackgroundColor: '#0284c7',
+            fill: true,
+            tension: 0.25
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const idx = ctx.dataIndex;
+                  return ` ${ctx.parsed.y} Big Bags (${tripsData[idx] || 0} viagens)`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: { display: true, text: 'Qtd. Big Bags', font: { size: 11, weight: 'bold' } },
+              ticks: { precision: 0 }
+            },
+            x: {
+              title: { display: true, text: 'Horário', font: { size: 11, weight: 'bold' } },
+              ticks: { maxRotation: 45, minRotation: 0, autoSkip: true, maxTicksLimit: 18 }
+            }
+          }
+        }
+      });
+    }
+
     function renderReport() {
       populateReportOpSelect();
       const selectedOpId = document.getElementById('rep-filter-op').value || getActiveOpId();
       const opObj = stateOps.find(o => o.id === selectedOpId);
       const opLabel = getOpLabel(opObj);
       const filtered = getFilteredReportGuias();
+      const filteredPar = getFilteredReportParalisacoes();
+      const totalParMin = filteredPar.reduce((s, p) => s + (p.fim ? calcDurationMinutes(p.inicio, p.fim) : 0), 0);
 
       const titleEl = document.getElementById('report-title');
       const subEl = document.getElementById('report-subtitle');
@@ -1921,8 +2333,47 @@
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><div class="text-xs text-slate-500 font-semibold">Aguard. Gate</div><div class="text-2xl font-extrabold text-amber-600 mt-1">${waitGate}</div></div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><div class="text-xs text-slate-500 font-semibold">Em Trânsito</div><div class="text-2xl font-extrabold text-sky-600 mt-1">${inTransit}</div></div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><div class="text-xs text-slate-500 font-semibold">Entregues</div><div class="text-2xl font-extrabold text-emerald-600 mt-1">${delivered}</div></div>
+        <div class="bg-white p-4 rounded-2xl border border-amber-200 shadow-sm"><div class="text-xs text-amber-700 font-semibold">Tempo Parado</div><div class="text-2xl font-extrabold text-amber-800 mt-1">${formatMinutes(totalParMin)}</div></div>
       `;
 
+      // Gráfico de produção por hora
+      renderProductionChart(filtered);
+
+      // Paralisações no relatório
+      document.getElementById('report-par-total').textContent = `Total parado: ${formatMinutes(totalParMin)}`;
+      const parBox = document.getElementById('report-paralisacoes-box');
+      if (filteredPar.length === 0) {
+        parBox.innerHTML = '<p class="text-xs text-slate-400">Nenhuma paralisação registrada neste recorte.</p>';
+      } else {
+        parBox.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 uppercase bg-slate-50">
+                  <th class="py-2 px-2.5">Data / Turno</th>
+                  <th class="py-2 px-2.5">Horário</th>
+                  <th class="py-2 px-2.5">Duração</th>
+                  <th class="py-2 px-2.5">Porão / Terno</th>
+                  <th class="py-2 px-2.5">Motivo</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${filteredPar.map(p => `
+                  <tr>
+                    <td class="py-2 px-2.5 text-slate-600 whitespace-nowrap">${formatDateBR(p.data)} • ${p.periodo}</td>
+                    <td class="py-2 px-2.5 font-bold text-slate-900 whitespace-nowrap">${p.inicio} → ${p.fim || 'Em andamento'}</td>
+                    <td class="py-2 px-2.5 font-extrabold text-amber-800 whitespace-nowrap">${p.fim ? formatMinutes(calcDurationMinutes(p.inicio, p.fim)) : '-'}</td>
+                    <td class="py-2 px-2.5 text-slate-600 whitespace-nowrap">${p.porao} • Terno ${p.terno}</td>
+                    <td class="py-2 px-2.5 text-slate-800">${p.motivo}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // Tabela de Guias
       const tbody = document.getElementById('report-table-body');
       if (filtered.length === 0) {
         tbody.innerHTML = '<tr><td colspan="12" class="py-8 text-center text-slate-400">Nenhum registro encontrado.</td></tr>';
@@ -2229,6 +2680,7 @@
     function refreshAllViews() {
       renderLoteSelectors();
       renderCaisList();
+      renderCaisParalisacoes();
       renderGateChips();
       renderDestinoChips();
       renderReport();
