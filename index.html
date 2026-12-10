@@ -33,7 +33,7 @@
       background-color: #f8fafc;
       color: #0f172a;
     }
-    input:disabled, select:disabled, input[readonly] {
+    input:disabled, select:disabled, input[readonly], textarea:disabled {
       background-color: #f1f5f9;
       color: #334155;
       cursor: not-allowed;
@@ -114,12 +114,18 @@
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Função *</label>
-          <select id="reg-funcao" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white">
+          <select id="reg-funcao" required onchange="onRegFuncaoChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white">
             <option value="CONFERENTE">Conferente (Emissão no Cais + Lista de Lotes)</option>
             <option value="GATE">Gate (Visto de Saída + Lista de Lotes)</option>
             <option value="TERMINAL">Terminal Externo / Interno (Recebimento Final)</option>
             <option value="AUXILIAR_CAIS">Auxiliar de Cais (Gate + Destino + Lista de Lotes)</option>
+            <option value="SUPERVISOR">Supervisor (Gate + Destino + Lista de Lotes)</option>
+            <option value="OUTROS">Outros (Somente Leitura)</option>
           </select>
+        </div>
+        <div id="reg-funcao-custom-wrap" class="hidden">
+          <label class="block text-xs font-bold text-slate-600 mb-1">Descreva sua Função *</label>
+          <input type="text" id="reg-funcao-custom" placeholder="Ex: Agência Marítima, Armador, Cliente..." class="w-full rounded-xl border border-sky-400 px-3 py-2 text-sm" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Senha (mín. 6 caracteres) *</label>
@@ -214,7 +220,7 @@
       <!-- ==================== VIEW 1: CONFERENTE DO CAIS ==================== -->
       <section id="view-cais" class="space-y-5">
         <div id="cais-readonly-banner" class="hidden bg-slate-100 border border-slate-300 text-slate-600 text-xs font-semibold px-4 py-2.5 rounded-xl">
-          Modo visualização: apenas <strong>Conferente</strong> ou <strong>Admin</strong> podem emitir, editar guias e registrar paralisações no Cais.
+          Modo visualização: apenas <strong>Conferente</strong> ou <strong>Admin</strong> podem emitir, editar/excluir guias e registrar paralisações no Cais.
         </div>
 
         <!-- Cabeçalho Fixo do Turno -->
@@ -230,57 +236,106 @@
               Travar Cabeçalho
             </button>
           </div>
-          <p class="text-xs text-slate-500 mb-3">Selecione um navio já cadastrado ou crie uma nova operação (o ID é gerado automaticamente e não pode ser editado).</p>
+          <p class="text-xs text-slate-500 mb-3">Selecione um navio já cadastrado ou crie uma nova operação. Carga, Operador, Guindaste e Equipe ficam vinculados ao período vigente e reiniciam a cada turno.</p>
 
-          <div id="header-fields" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Data</label>
-              <input type="date" id="cfg-data" onchange="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Período / Turno</label>
-              <select id="cfg-periodo" onchange="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500">
-                <option value="01:00 - 07:00">01:00 - 07:00</option>
-                <option value="07:00 - 13:00">07:00 - 13:00</option>
-                <option value="13:00 - 19:00">13:00 - 19:00</option>
-                <option value="19:00 - 01:00">19:00 - 01:00</option>
-              </select>
-            </div>
-            <div class="col-span-2">
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Navio / Operação (ID automático)</label>
-              <select id="cfg-op-select" onchange="onOpSelectChange()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
-              <div id="new-op-box" class="hidden mt-1.5 flex gap-1.5">
-                <input type="text" id="new-op-navio" placeholder="Nome do Navio (Ex: PELICAN ARROW)" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
-                <button type="button" onclick="confirmNewOperation()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Salvar</button>
-                <button type="button" onclick="cancelNewOperation()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-lg">✕</button>
+          <div id="header-fields" class="space-y-3">
+            <!-- Linha 1: Navio, ID Viagem, Data, Período, Terno, Porão -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-3">
+              <div class="col-span-2 sm:col-span-2 lg:col-span-3">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Navio / Operação (ID automático)</label>
+                <select id="cfg-op-select" onchange="onOpSelectChange()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                <div id="new-op-box" class="hidden mt-1.5 flex gap-1.5">
+                  <input type="text" id="new-op-navio" placeholder="Nome do Navio (Ex: PELICAN ARROW)" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                  <button type="button" onclick="confirmNewOperation()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Salvar</button>
+                  <button type="button" onclick="cancelNewOperation()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-lg">✕</button>
+                </div>
+              </div>
+              <div class="lg:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">ID Viagem</label>
+                <input type="text" id="cfg-viagem" readonly class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-indigo-700 uppercase" />
+              </div>
+              <div class="lg:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Data</label>
+                <input type="date" id="cfg-data" onchange="onShiftHeaderTimeChange()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              </div>
+              <div class="lg:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Período / Turno</label>
+                <select id="cfg-periodo" onchange="onShiftHeaderTimeChange()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500">
+                  <option value="01:00 - 07:00">01:00 - 07:00</option>
+                  <option value="07:00 - 13:00">07:00 - 13:00</option>
+                  <option value="13:00 - 19:00">13:00 - 19:00</option>
+                  <option value="19:00 - 01:00">19:00 - 01:00</option>
+                </select>
+              </div>
+              <div class="lg:col-span-1">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Terno</label>
+                <input type="text" id="cfg-terno" placeholder="Ex: 2" oninput="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              </div>
+              <div class="lg:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Porão</label>
+                <select id="cfg-porao" onchange="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500">
+                  <option value="Porão 1">Porão 1</option>
+                  <option value="Porão 2">Porão 2</option>
+                  <option value="Porão 3">Porão 3</option>
+                  <option value="Porão 4">Porão 4</option>
+                  <option value="Porão 5">Porão 5</option>
+                  <option value="Porão 6">Porão 6</option>
+                  <option value="Porão 7">Porão 7</option>
+                  <option value="Porão 8">Porão 8</option>
+                  <option value="Porão 9">Porão 9</option>
+                  <option value="Porão 10">Porão 10</option>
+                  <option value="Porão 11">Porão 11</option>
+                  <option value="Porão 12">Porão 12</option>
+                </select>
               </div>
             </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">ID Viagem</label>
-              <input type="text" id="cfg-viagem" readonly class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-indigo-700 uppercase" />
+
+            <!-- Linha 2: Carga, Empresa/Operador, Guindaste/Equipamento, Equipe -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+              <!-- Carga -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Carga</label>
+                <select id="cfg-carga-select" onchange="onCatalogSelectChange('carga')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                <div id="new-carga-box" class="hidden mt-1.5 flex gap-1.5">
+                  <input type="text" id="new-carga-val" placeholder="Ex: SULFATO DE SÓDIO" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none" />
+                  <button type="button" onclick="confirmNewCatalogItem('carga')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
+                  <button type="button" onclick="cancelNewCatalogItem('carga')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
+                </div>
+              </div>
+              <!-- Empresa / Operador -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Empresa / Operador</label>
+                <select id="cfg-operador-select" onchange="onCatalogSelectChange('operador')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                <div id="new-operador-box" class="hidden mt-1.5 flex gap-1.5">
+                  <input type="text" id="new-operador-val" placeholder="Ex: GRANEIS IMBITUBA" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none" />
+                  <button type="button" onclick="confirmNewCatalogItem('operador')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
+                  <button type="button" onclick="cancelNewCatalogItem('operador')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
+                </div>
+              </div>
+              <!-- Guindaste / Equipamento -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Guindaste / Equipamento</label>
+                <select id="cfg-guindaste-select" onchange="onCatalogSelectChange('guindaste')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                <div id="new-guindaste-box" class="hidden mt-1.5 flex gap-1.5">
+                  <input type="text" id="new-guindaste-val" placeholder="Ex: LIEBHERR 04" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none" />
+                  <button type="button" onclick="confirmNewCatalogItem('guindaste')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
+                  <button type="button" onclick="cancelNewCatalogItem('guindaste')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
+                </div>
+              </div>
+              <!-- Equipe -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Equipe (Chefe / Conferente)</label>
+                <select id="cfg-equipe-select" onchange="onCatalogSelectChange('equipe')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                <div id="new-equipe-box" class="hidden mt-1.5 flex gap-1.5">
+                  <input type="text" id="new-equipe-val" placeholder="Ex: HEBER / AURÉLIO" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none" />
+                  <button type="button" onclick="confirmNewCatalogItem('equipe')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
+                  <button type="button" onclick="cancelNewCatalogItem('equipe')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
+                </div>
+              </div>
             </div>
+
+            <!-- Linha 3: Lote Padrão -->
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Porão</label>
-              <select id="cfg-porao" onchange="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500">
-                <option value="Porão 1">Porão 1</option>
-                <option value="Porão 2">Porão 2</option>
-                <option value="Porão 3">Porão 3</option>
-                <option value="Porão 4">Porão 4</option>
-                <option value="Porão 5">Porão 5</option>
-                <option value="Porão 6">Porão 6</option>
-                <option value="Porão 7">Porão 7</option>
-                <option value="Porão 8">Porão 8</option>
-                <option value="Porão 9">Porão 9</option>
-                <option value="Porão 10">Porão 10</option>
-                <option value="Porão 11">Porão 11</option>
-                <option value="Porão 12">Porão 12</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Terno</label>
-              <input type="text" id="cfg-terno" placeholder="Ex: 2" oninput="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
-            </div>
-            <div class="col-span-2 sm:col-span-4 lg:col-span-7">
               <label class="block text-xs font-semibold text-slate-600 mb-1">Lote Padrão do Período</label>
               <select id="cfg-lote-select" onchange="onCfgLoteSelectChange()" class="hidden w-full sm:w-80 rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 mb-1"></select>
               <input type="text" id="cfg-lote" placeholder="Ex: 3774" oninput="saveShiftConfig(); syncDefaultLote(true);" class="w-full sm:w-80 rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-sky-700 uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
@@ -430,7 +485,7 @@
       <!-- ==================== VIEW 2: GATE DE SAÍDA DO PORTO ==================== -->
       <section id="view-gate" class="hidden max-w-2xl mx-auto space-y-5">
         <div id="gate-readonly-banner" class="hidden bg-slate-100 border border-slate-300 text-slate-600 text-xs font-semibold px-4 py-2.5 rounded-xl">
-          Modo visualização: apenas <strong>Gate</strong>, <strong>Auxiliar de Cais</strong> ou <strong>Admin</strong> podem dar visto de saída.
+          Modo visualização: apenas <strong>Gate</strong>, <strong>Auxiliar de Cais</strong>, <strong>Supervisor</strong> ou <strong>Admin</strong> podem dar visto de saída.
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
@@ -464,7 +519,7 @@
       <!-- ==================== VIEW 3: EMPRESA DESTINO ==================== -->
       <section id="view-destino" class="hidden max-w-2xl mx-auto space-y-5">
         <div id="destino-readonly-banner" class="hidden bg-slate-100 border border-slate-300 text-slate-600 text-xs font-semibold px-4 py-2.5 rounded-xl">
-          Modo visualização: apenas <strong>Terminal</strong>, <strong>Auxiliar de Cais</strong> ou <strong>Admin</strong> podem confirmar recebimento.
+          Modo visualização: apenas <strong>Terminal</strong>, <strong>Auxiliar de Cais</strong>, <strong>Supervisor</strong> ou <strong>Admin</strong> podem confirmar recebimento.
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
@@ -499,9 +554,12 @@
       <section id="view-relatorio" class="hidden space-y-5">
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3 no-print">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
               <button id="btn-rep-periodo" onclick="setReportMode('PERIODO')" class="text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-900 text-white transition">
                 Por Período
+              </button>
+              <button id="btn-rep-consolidado" onclick="setReportMode('CONSOLIDADO')" class="text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                Consolidado do Período
               </button>
               <button id="btn-rep-geral" onclick="setReportMode('GERAL')" class="text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
                 Geral da Operação (Navio / ID)
@@ -544,61 +602,69 @@
           </div>
         </div>
 
-        <div id="report-kpis" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
-
-        <!-- Gráfico de Produção por Hora -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div>
-              <h2 id="report-chart-title" class="font-bold text-slate-900 text-base">Produção por Hora (Big Bags)</h2>
-              <p id="report-chart-subtitle" class="text-xs text-slate-500">Ritmo de descarga ao longo dos horários</p>
-            </div>
-            <span id="report-chart-avg" class="text-xs font-bold text-sky-800 bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-lg"></span>
-          </div>
-          <div class="relative h-64 w-full">
-            <canvas id="report-prod-chart"></canvas>
-          </div>
+        <!-- RELATÓRIO CONSOLIDADO DO PERÍODO -->
+        <div id="report-consolidado-view" class="hidden space-y-4">
+          <div id="consolidado-sheet" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6"></div>
         </div>
 
-        <!-- Resumo de Paralisações no Relatório -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div>
-              <h2 class="font-bold text-slate-900 text-base">Paralisações Registradas</h2>
-              <p class="text-xs text-slate-500">Ocorrências de parada no recorte selecionado</p>
+        <!-- RELATÓRIO PADRÃO (POR PERÍODO / GERAL) -->
+        <div id="report-standard-view" class="space-y-5">
+          <div id="report-kpis" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+
+          <!-- Gráfico de Produção por Hora -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 id="report-chart-title" class="font-bold text-slate-900 text-base">Produção por Hora (Big Bags)</h2>
+                <p id="report-chart-subtitle" class="text-xs text-slate-500">Ritmo de descarga ao longo dos horários</p>
+              </div>
+              <span id="report-chart-avg" class="text-xs font-bold text-sky-800 bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-lg"></span>
             </div>
-            <span id="report-par-total" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300">Total parado: 0 min</span>
-          </div>
-          <div id="report-paralisacoes-box"></div>
-        </div>
-
-        <!-- Tabela Espelho -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-          <div class="mb-4">
-            <h2 id="report-title" class="font-bold text-slate-900 text-base">Espelho Oficial do Conferente</h2>
-            <p id="report-subtitle" class="text-xs text-slate-500"></p>
+            <div class="relative h-64 w-full">
+              <canvas id="report-prod-chart"></canvas>
+            </div>
           </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b-2 border-slate-200 text-slate-500 uppercase bg-slate-50">
-                  <th class="py-2.5 px-2.5">Guia</th>
-                  <th class="py-2.5 px-2.5">Data / Turno</th>
-                  <th class="py-2.5 px-2.5">Placa</th>
-                  <th class="py-2.5 px-2.5">Porão</th>
-                  <th class="py-2.5 px-2.5">Terno</th>
-                  <th class="py-2.5 px-2.5">Lote</th>
-                  <th class="py-2.5 px-2.5 text-center">Bags</th>
-                  <th class="py-2.5 px-2.5">Cais</th>
-                  <th class="py-2.5 px-2.5">Gate</th>
-                  <th class="py-2.5 px-2.5">Destino</th>
-                  <th class="py-2.5 px-2.5">Status</th>
-                  <th class="py-2.5 px-2.5 text-right no-print">Ação</th>
-                </tr>
-              </thead>
-              <tbody id="report-table-body" class="divide-y divide-slate-100"></tbody>
-            </table>
+          <!-- Resumo de Paralisações no Relatório -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="font-bold text-slate-900 text-base">Paralisações Registradas</h2>
+                <p class="text-xs text-slate-500">Ocorrências de parada no recorte selecionado</p>
+              </div>
+              <span id="report-par-total" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300">Total parado: 0 min</span>
+            </div>
+            <div id="report-paralisacoes-box"></div>
+          </div>
+
+          <!-- Tabela Espelho -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <div class="mb-4">
+              <h2 id="report-title" class="font-bold text-slate-900 text-base">Espelho Oficial do Conferente</h2>
+              <p id="report-subtitle" class="text-xs text-slate-500"></p>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b-2 border-slate-200 text-slate-500 uppercase bg-slate-50">
+                    <th class="py-2.5 px-2.5">Guia</th>
+                    <th class="py-2.5 px-2.5">Data / Turno</th>
+                    <th class="py-2.5 px-2.5">Placa</th>
+                    <th class="py-2.5 px-2.5">Porão</th>
+                    <th class="py-2.5 px-2.5">Terno</th>
+                    <th class="py-2.5 px-2.5">Lote</th>
+                    <th class="py-2.5 px-2.5 text-center">Bags</th>
+                    <th class="py-2.5 px-2.5">Cais</th>
+                    <th class="py-2.5 px-2.5">Gate</th>
+                    <th class="py-2.5 px-2.5">Destino</th>
+                    <th class="py-2.5 px-2.5">Status</th>
+                    <th class="py-2.5 px-2.5 text-right no-print">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="report-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -855,13 +921,18 @@
           </div>
         </div>
 
-        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
-          <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold hover:bg-slate-50">
-            Cancelar
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="deleteGuiaFromModal()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold">
+            Excluir Guia
           </button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold">
-            Salvar & Sincronizar Tudo
-          </button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold hover:bg-slate-50">
+              Cancelar
+            </button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold">
+              Salvar & Sincronizar
+            </button>
+          </div>
         </div>
       </form>
     </div>
@@ -914,7 +985,7 @@
     const auth = firebase.auth();
     const db = firebase.firestore();
 
-    const STORAGE_KEY_CFG = 'imb_bigbags_cfg_local_v4';
+    const STORAGE_KEY_CFG = 'imb_bigbags_cfg_local_v5';
 
     // Estado em memória sincronizado com o Firestore
     let currentUserProfile = null;
@@ -923,6 +994,8 @@
     let stateGuias = [];
     let stateParalisacoes = [];
     let stateUsers = [];
+    let stateCatalogs = { carga: [], operador: [], guindaste: [], equipe: [] };
+    let statePeriodosMeta = {}; // key -> { opId, data, periodo, carga, operador, guindaste, equipe, observacoes }
     let unsubs = [];
 
     let headerLocked = false;
@@ -932,14 +1005,24 @@
     let lastValidOpId = '';
     let prodChart = null;
 
+    const SHIFT_ORDER = {
+      '01:00 - 07:00': 1,
+      '07:00 - 13:00': 2,
+      '13:00 - 19:00': 3,
+      '19:00 - 01:00': 4
+    };
+
     // ==================== PERMISSÕES ====================
-    function roleLabel(role) {
+    function roleLabel(role, custom) {
+      if (role === 'OUTROS' && custom) return `Outros (${custom})`;
       const map = {
         'ADMIN': 'Administrador',
         'CONFERENTE': 'Conferente',
         'GATE': 'Gate',
         'TERMINAL': 'Terminal (Ext./Int.)',
-        'AUXILIAR_CAIS': 'Auxiliar de Cais'
+        'AUXILIAR_CAIS': 'Auxiliar de Cais',
+        'SUPERVISOR': 'Supervisor',
+        'OUTROS': 'Outros (Somente Leitura)'
       };
       return map[role] || role;
     }
@@ -948,13 +1031,13 @@
       return currentUserProfile && ['ADMIN', 'CONFERENTE'].includes(currentUserProfile.funcao);
     }
     function canEditGate() {
-      return currentUserProfile && ['ADMIN', 'GATE', 'AUXILIAR_CAIS'].includes(currentUserProfile.funcao);
+      return currentUserProfile && ['ADMIN', 'GATE', 'AUXILIAR_CAIS', 'SUPERVISOR'].includes(currentUserProfile.funcao);
     }
     function canEditDestino() {
-      return currentUserProfile && ['ADMIN', 'TERMINAL', 'AUXILIAR_CAIS'].includes(currentUserProfile.funcao);
+      return currentUserProfile && ['ADMIN', 'TERMINAL', 'AUXILIAR_CAIS', 'SUPERVISOR'].includes(currentUserProfile.funcao);
     }
     function canEditPlano() {
-      return currentUserProfile && ['ADMIN', 'CONFERENTE', 'GATE', 'AUXILIAR_CAIS'].includes(currentUserProfile.funcao);
+      return currentUserProfile && ['ADMIN', 'CONFERENTE', 'GATE', 'AUXILIAR_CAIS', 'SUPERVISOR'].includes(currentUserProfile.funcao);
     }
     function isAdmin() {
       return currentUserProfile && currentUserProfile.funcao === 'ADMIN';
@@ -971,6 +1054,12 @@
       document.getElementById('btn-auth-register').className = !isLogin
         ? 'text-xs font-bold py-2 rounded-lg bg-white text-slate-900 shadow-sm'
         : 'text-xs font-bold py-2 rounded-lg text-slate-500';
+    }
+
+    function onRegFuncaoChange() {
+      const isOutros = document.getElementById('reg-funcao').value === 'OUTROS';
+      document.getElementById('reg-funcao-custom-wrap').classList.toggle('hidden', !isOutros);
+      document.getElementById('reg-funcao-custom').required = isOutros;
     }
 
     async function handleLogin(e) {
@@ -992,7 +1081,13 @@
       const email = document.getElementById('reg-email').value.trim();
       const celular = document.getElementById('reg-celular').value.trim();
       const funcao = document.getElementById('reg-funcao').value;
+      const funcaoCustom = funcao === 'OUTROS' ? document.getElementById('reg-funcao-custom').value.trim() : '';
       const password = document.getElementById('reg-password').value;
+
+      if (funcao === 'OUTROS' && !funcaoCustom) {
+        showToast('Descreva sua função para concluir o cadastro.');
+        return;
+      }
 
       try {
         const cred = await auth.createUserWithEmailAndPassword(email, password);
@@ -1007,6 +1102,7 @@
           email,
           celular,
           funcao: isFirstUser ? 'ADMIN' : funcao,
+          funcaoCustom: isFirstUser ? '' : funcaoCustom,
           status: isFirstUser ? 'APROVADO' : 'PENDENTE',
           createdAt: new Date().toISOString()
         });
@@ -1060,7 +1156,7 @@
               : 'Seu cadastro foi recebido. Assim que o Administrador liberar seu acesso, a página abrirá automaticamente.';
           document.getElementById('pending-info').innerHTML = `
             <div><strong>Nome:</strong> ${currentUserProfile.nome}</div>
-            <div><strong>Função solicitada:</strong> ${roleLabel(currentUserProfile.funcao)}</div>
+            <div><strong>Função solicitada:</strong> ${roleLabel(currentUserProfile.funcao, currentUserProfile.funcaoCustom)}</div>
             <div><strong>E-mail:</strong> ${currentUserProfile.email}</div>
           `;
           return;
@@ -1071,7 +1167,7 @@
         document.getElementById('app-shell').classList.remove('hidden');
 
         document.getElementById('top-user-name').textContent = currentUserProfile.nome;
-        document.getElementById('top-user-role').textContent = roleLabel(currentUserProfile.funcao);
+        document.getElementById('top-user-role').textContent = roleLabel(currentUserProfile.funcao, currentUserProfile.funcaoCustom);
 
         applyRolePermissionsUI();
         startDataListeners();
@@ -1100,7 +1196,6 @@
         el.disabled = !caisEditable;
       });
       document.getElementById('form-paralisacao').classList.toggle('hidden', !caisEditable);
-
       document.getElementById('plano-manage-box').classList.toggle('hidden', !canEditPlano());
     }
 
@@ -1118,7 +1213,27 @@
         stateOps = snap.docs.map(d => d.data());
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_CFG) || '{}');
         renderOpSelect(lastValidOpId || saved.opId);
+        renderCatalogSelects();
         refreshAllViews();
+      }));
+
+      unsubs.push(db.collection('catalogos').doc('opcoes').onSnapshot(doc => {
+        const d = doc.exists ? doc.data() : {};
+        stateCatalogs = {
+          carga: Array.isArray(d.carga) ? d.carga : [],
+          operador: Array.isArray(d.operador) ? d.operador : [],
+          guindaste: Array.isArray(d.guindaste) ? d.guindaste : [],
+          equipe: Array.isArray(d.equipe) ? d.equipe : []
+        };
+        renderCatalogSelects();
+      }));
+
+      unsubs.push(db.collection('periodos_meta').onSnapshot(snap => {
+        const map = {};
+        snap.docs.forEach(d => { map[d.id] = d.data(); });
+        statePeriodosMeta = map;
+        renderCatalogSelects();
+        renderReport();
       }));
 
       unsubs.push(db.collection('lotes').onSnapshot(snap => {
@@ -1142,6 +1257,107 @@
           renderAdminUsers();
         }));
       }
+    }
+
+    // ==================== CATÁLOGOS E METADADOS DO PERÍODO ====================
+    function makePeriodMetaKey(opId, data, periodo) {
+      if (!opId || !data || !periodo) return '';
+      return `${opId}__${data}__${periodo.replace(/[^0-9]/g, '')}`;
+    }
+
+    function getActivePeriodMeta() {
+      const key = makePeriodMetaKey(
+        getActiveOpId(),
+        document.getElementById('cfg-data').value,
+        document.getElementById('cfg-periodo').value
+      );
+      return key ? (statePeriodosMeta[key] || {}) : {};
+    }
+
+    function renderCatalogSelects() {
+      const meta = getActivePeriodMeta();
+      const fields = [
+        { key: 'carga', placeholder: 'Selecionar carga...' },
+        { key: 'operador', placeholder: 'Selecionar operador...' },
+        { key: 'guindaste', placeholder: 'Selecionar guindaste...' },
+        { key: 'equipe', placeholder: 'Selecionar equipe...' }
+      ];
+      const editable = canEditCais();
+
+      fields.forEach(f => {
+        const sel = document.getElementById(`cfg-${f.key}-select`);
+        if (!sel) return;
+        const list = stateCatalogs[f.key] || [];
+        const curVal = meta[f.key] || '';
+
+        let html = `<option value="">${f.placeholder}</option>`;
+        list.forEach(item => {
+          html += `<option value="${item}">${item}</option>`;
+        });
+        if (curVal && !list.includes(curVal)) {
+          html += `<option value="${curVal}">${curVal}</option>`;
+        }
+        if (editable) {
+          html += `<option value="__NEW__">+ Cadastrar novo...</option>`;
+        }
+        sel.innerHTML = html;
+        sel.value = curVal;
+        sel.disabled = headerLocked || !editable;
+      });
+    }
+
+    async function savePeriodMetaField(field, value) {
+      if (!canEditCais()) return;
+      const opId = getActiveOpId();
+      const data = document.getElementById('cfg-data').value;
+      const periodo = document.getElementById('cfg-periodo').value;
+      const key = makePeriodMetaKey(opId, data, periodo);
+      if (!key) { showToast('Selecione um navio antes de preencher.'); return; }
+
+      await db.collection('periodos_meta').doc(key).set({
+        opId,
+        data,
+        periodo,
+        [field]: value,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+    }
+
+    function onCatalogSelectChange(field) {
+      const sel = document.getElementById(`cfg-${field}-select`);
+      const box = document.getElementById(`new-${field}-box`);
+      const inp = document.getElementById(`new-${field}-val`);
+      if (sel.value === '__NEW__') {
+        box.classList.remove('hidden');
+        inp.value = '';
+        inp.focus();
+      } else {
+        box.classList.add('hidden');
+        savePeriodMetaField(field, sel.value);
+      }
+    }
+
+    async function confirmNewCatalogItem(field) {
+      if (!canEditCais()) return;
+      const inp = document.getElementById(`new-${field}-val`);
+      const val = inp.value.trim().toUpperCase();
+      if (!val) { showToast('Digite um valor para cadastrar.'); return; }
+
+      const updatedList = Array.from(new Set([...(stateCatalogs[field] || []), val])).sort();
+      await db.collection('catalogos').doc('opcoes').set({ [field]: updatedList }, { merge: true });
+      await savePeriodMetaField(field, val);
+      document.getElementById(`new-${field}-box`).classList.add('hidden');
+      showToast(`"${val}" cadastrado e selecionado para este período!`);
+    }
+
+    function cancelNewCatalogItem(field) {
+      document.getElementById(`new-${field}-box`).classList.add('hidden');
+      renderCatalogSelects();
+    }
+
+    function onShiftHeaderTimeChange() {
+      saveShiftConfig();
+      renderCatalogSelects();
     }
 
     // ==================== PAINEL ADMIN ====================
@@ -1173,8 +1389,11 @@
                 <option value="GATE" ${u.funcao === 'GATE' ? 'selected' : ''}>Gate</option>
                 <option value="TERMINAL" ${u.funcao === 'TERMINAL' ? 'selected' : ''}>Terminal</option>
                 <option value="AUXILIAR_CAIS" ${u.funcao === 'AUXILIAR_CAIS' ? 'selected' : ''}>Auxiliar de Cais</option>
+                <option value="SUPERVISOR" ${u.funcao === 'SUPERVISOR' ? 'selected' : ''}>Supervisor</option>
+                <option value="OUTROS" ${u.funcao === 'OUTROS' ? 'selected' : ''}>Outros (Leitura)</option>
                 <option value="ADMIN" ${u.funcao === 'ADMIN' ? 'selected' : ''}>Admin</option>
               </select>
+              ${u.funcao === 'OUTROS' && u.funcaoCustom ? `<div class="text-[10px] text-slate-500 mt-0.5">${u.funcaoCustom}</div>` : ''}
             </td>
             <td class="py-2.5 px-3">${statusHtml}</td>
             <td class="py-2.5 px-3 text-right space-x-1.5">
@@ -1308,9 +1527,7 @@
       document.getElementById('edit-par-modal').classList.remove('hidden');
     }
 
-    function closeEditParModal() {
-      document.getElementById('edit-par-modal').classList.add('hidden');
-    }
+    function closeEditParModal() { document.getElementById('edit-par-modal').classList.add('hidden'); }
 
     async function saveEditParalisacao(e) {
       e.preventDefault();
@@ -1430,6 +1647,7 @@
         document.getElementById('new-op-box').classList.add('hidden');
         document.getElementById('cfg-viagem').value = sel.value;
         saveShiftConfig();
+        renderCatalogSelects();
       }
     }
 
@@ -1609,8 +1827,9 @@
     }
 
     function applyHeaderLockUI() {
-      const inputs = document.querySelectorAll('#header-fields input:not([readonly]), #header-fields select, #new-op-box button');
-      inputs.forEach(el => { el.disabled = headerLocked; });
+      const editable = canEditCais();
+      const inputs = document.querySelectorAll('#header-fields input:not([readonly]), #header-fields select, #header-fields button');
+      inputs.forEach(el => { el.disabled = headerLocked || !editable; });
 
       const btn = document.getElementById('btn-lock-header');
       const badge = document.getElementById('header-status-badge');
@@ -1632,6 +1851,7 @@
     }
 
     function toggleHeaderLock() {
+      if (!canEditCais()) return;
       if (!headerLocked && !getActiveOp()) {
         showToast('Cadastre ou selecione um Navio / Operação antes de travar.');
         return;
@@ -1678,6 +1898,7 @@
           if (!headerLocked) {
             document.getElementById('cfg-data').value = nowShift.data;
             document.getElementById('cfg-periodo').value = nowShift.periodo;
+            renderCatalogSelects(); // Reinicia os campos vinculados ao novo período
           }
           renderCaisList();
           renderCaisParalisacoes();
@@ -1699,7 +1920,7 @@
       return parts.join(' | ');
     }
 
-    // ==================== EMISSÃO & EDIÇÃO DE GUIA ====================
+    // ==================== EMISSÃO, EDIÇÃO & EXCLUSÃO DE GUIA ====================
     async function createGuia(e) {
       e.preventDefault();
       if (!canEditCais()) { showToast('Sem permissão para emitir guias.'); return; }
@@ -1830,6 +2051,22 @@
       showToast(`Guia ${id} atualizada e sincronizada em todas as etapas (${newQtd} bags)!`);
     }
 
+    async function deleteGuia(guiaId) {
+      if (!canEditCais()) { showToast('Sem permissão para excluir guias.'); return; }
+      const g = stateGuias.find(x => x.id === guiaId);
+      const label = g ? `${g.id} (${g.placa} • ${g.qtd} bags)` : guiaId;
+      if (!confirm(`Tem certeza que deseja EXCLUIR permanentemente a guia ${label}?`)) return;
+      await db.collection('guias').doc(guiaId).delete();
+      showToast(`Guia ${guiaId} excluída.`);
+    }
+
+    async function deleteGuiaFromModal() {
+      const id = document.getElementById('edit-id').value;
+      if (!id) return;
+      await deleteGuia(id);
+      closeEditModal();
+    }
+
     function statusBadge(g) {
       const divText = divergenceDetailText(g);
       if (hasDivergence(g)) {
@@ -1879,9 +2116,12 @@
               <div class="text-[11px] text-slate-500">${g.id} • ${g.navio} (${g.viagemNavio}) • ${g.porao} • Terno ${g.terno} • Cais: ${g.horaCais}</div>
             </div>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5">
             ${statusBadge(g)}
-            ${showEdit ? `<button type="button" onclick="openEditModal('${g.id}')" class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-300 transition">Editar</button>` : ''}
+            ${showEdit ? `
+              <button type="button" onclick="openEditModal('${g.id}')" class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-300 transition">Editar</button>
+              <button type="button" onclick="deleteGuia('${g.id}')" title="Excluir guia" class="text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 px-2 py-1 rounded-lg border border-rose-200 transition">✕</button>
+            ` : ''}
           </div>
         </div>
       `).join('');
@@ -2080,7 +2320,8 @@
       if (!canEditDestino()) return;
       const g = stateGuias.find(x => x.id === guiaId);
       if (!g) return;
-      const qtdRec = parseInt(document.getElementById('dest-qtd-recebida').value, 10);
+      const qtdRecRaw = parseInt(document.getElementById('dest-qtd-recebida').value, 10);
+      const qtdRec = isNaN(qtdRecRaw) ? g.qtd : qtdRecRaw;
       const obs = document.getElementById('dest-obs').value.trim();
       const hasDiff = qtdRec !== g.qtd;
 
@@ -2099,21 +2340,27 @@
       lookupDestinoPlate();
     }
 
-    // ==================== RELATÓRIO + GRÁFICO + PARALISAÇÕES ====================
+    // ==================== RELATÓRIO + CONSOLIDADO + GRÁFICO ====================
     function setReportMode(mode) {
       reportMode = mode;
-      const btnPer = document.getElementById('btn-rep-periodo');
-      const btnGer = document.getElementById('btn-rep-geral');
-      const perControls = document.getElementById('rep-periodo-controls');
+      const btns = {
+        PERIODO: document.getElementById('btn-rep-periodo'),
+        CONSOLIDADO: document.getElementById('btn-rep-consolidado'),
+        GERAL: document.getElementById('btn-rep-geral')
+      };
+      Object.keys(btns).forEach(k => {
+        btns[k].className = k === mode
+          ? 'text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-900 text-white transition'
+          : 'text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      });
 
-      if (mode === 'PERIODO') {
-        btnPer.className = 'text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-900 text-white transition';
-        btnGer.className = 'text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
-        perControls.classList.remove('hidden');
-      } else {
-        btnGer.className = 'text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-900 text-white transition';
-        btnPer.className = 'text-xs font-bold px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
-        perControls.classList.add('hidden');
+      document.getElementById('rep-periodo-controls').classList.toggle('hidden', mode === 'GERAL');
+      document.getElementById('filter-status').classList.toggle('hidden', mode === 'CONSOLIDADO');
+      document.getElementById('report-consolidado-view').classList.toggle('hidden', mode !== 'CONSOLIDADO');
+      document.getElementById('report-standard-view').classList.toggle('hidden', mode === 'CONSOLIDADO');
+
+      if (mode === 'CONSOLIDADO' && document.getElementById('rep-filter-periodo').value === 'ALL') {
+        document.getElementById('rep-filter-periodo').value = getCurrentShiftInfo().periodo;
       }
       renderReport();
     }
@@ -2132,22 +2379,24 @@
       const statusFilter = document.getElementById('filter-status').value;
       let list = stateGuias.filter(g => g.viagemNavio === selectedOpId);
 
-      if (reportMode === 'PERIODO') {
+      if (reportMode !== 'GERAL') {
         const fData = document.getElementById('rep-filter-data').value;
         const fPer = document.getElementById('rep-filter-periodo').value;
         if (fData) list = list.filter(g => g.data === fData);
         if (fPer && fPer !== 'ALL') list = list.filter(g => g.periodo === fPer);
       }
 
-      if (statusFilter === 'DIVERGENCIA') list = list.filter(g => hasDivergence(g));
-      else if (statusFilter !== 'ALL') list = list.filter(g => g.status === statusFilter);
+      if (reportMode !== 'CONSOLIDADO') {
+        if (statusFilter === 'DIVERGENCIA') list = list.filter(g => hasDivergence(g));
+        else if (statusFilter !== 'ALL') list = list.filter(g => g.status === statusFilter);
+      }
       return list;
     }
 
     function getFilteredReportParalisacoes() {
       const selectedOpId = document.getElementById('rep-filter-op').value || getActiveOpId();
       let list = stateParalisacoes.filter(p => p.opId === selectedOpId);
-      if (reportMode === 'PERIODO') {
+      if (reportMode !== 'GERAL') {
         const fData = document.getElementById('rep-filter-data').value;
         const fPer = document.getElementById('rep-filter-periodo').value;
         if (fData) list = list.filter(p => p.data === fData);
@@ -2156,13 +2405,217 @@
       return list;
     }
 
+    function isBeforeShift(gData, gPer, targetData, targetPer) {
+      if (!gData || !targetData) return false;
+      if (gData < targetData) return true;
+      if (gData > targetData) return false;
+      if (targetPer === 'ALL') return false;
+      return (SHIFT_ORDER[gPer] || 0) < (SHIFT_ORDER[targetPer] || 0);
+    }
+
+    function isCurrentShift(gData, gPer, targetData, targetPer) {
+      if (gData !== targetData) return false;
+      if (targetPer === 'ALL') return true;
+      return gPer === targetPer;
+    }
+
+    async function saveConsolidadoObs(key, opId, data, periodo) {
+      if (!canEditCais() || !key) return;
+      const obs = document.getElementById('consolidado-obs-input').value;
+      await db.collection('periodos_meta').doc(key).set({
+        opId, data, periodo, observacoes: obs, updatedAt: new Date().toISOString()
+      }, { merge: true });
+      showToast('Observações salvas no consolidado!');
+    }
+
+    function renderConsolidatedReport(selectedOpId, opObj) {
+      const box = document.getElementById('consolidado-sheet');
+      const fData = document.getElementById('rep-filter-data').value;
+      const fPer = document.getElementById('rep-filter-periodo').value;
+
+      if (!selectedOpId || !opObj) {
+        box.innerHTML = '<div class="text-center py-8 text-xs text-slate-400">Selecione uma operação para gerar o consolidado.</div>';
+        return;
+      }
+
+      const metaKey = fPer !== 'ALL' ? makePeriodMetaKey(selectedOpId, fData, fPer) : '';
+      const meta = metaKey ? (statePeriodosMeta[metaKey] || {}) : {};
+      const allOpGuias = stateGuias.filter(g => g.viagemNavio === selectedOpId);
+      const curGuias = allOpGuias.filter(g => isCurrentShift(g.data, g.periodo, fData, fPer));
+      const prevGuias = allOpGuias.filter(g => isBeforeShift(g.data, g.periodo, fData, fPer));
+      const parList = getFilteredReportParalisacoes();
+
+      // Agrupamento genérico (Período | Anterior | Acumulado)
+      const buildGroup = (keyFn) => {
+        const map = {};
+        prevGuias.forEach(g => {
+          const k = keyFn(g);
+          if (!map[k]) map[k] = { per: 0, ant: 0 };
+          map[k].ant += g.qtd;
+        });
+        curGuias.forEach(g => {
+          const k = keyFn(g);
+          if (!map[k]) map[k] = { per: 0, ant: 0 };
+          map[k].per += g.qtd;
+        });
+        return Object.keys(map).sort().map(k => ({
+          label: k,
+          per: map[k].per,
+          ant: map[k].ant,
+          acum: map[k].per + map[k].ant
+        }));
+      };
+
+      const rowsPorao = buildGroup(g => g.porao || 'N/I');
+      const rowsTerno = buildGroup(g => `Terno ${g.terno || 'N/I'}`);
+      const rowsEquip = buildGroup(g => {
+        const mk = makePeriodMetaKey(selectedOpId, g.data, g.periodo);
+        return (statePeriodosMeta[mk] && statePeriodosMeta[mk].guindaste) || 'NÃO INFORMADO';
+      });
+
+      const renderGroupTable = (title, colLabel, rows) => {
+        const totPer = rows.reduce((s, r) => s + r.per, 0);
+        const totAnt = rows.reduce((s, r) => s + r.ant, 0);
+        const totAcum = totPer + totAnt;
+        return `
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">${title}</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                    <th class="py-2 px-3">${colLabel}</th>
+                    <th class="py-2 px-3 text-right">Período (Bags)</th>
+                    <th class="py-2 px-3 text-right">Anterior (Bags)</th>
+                    <th class="py-2 px-3 text-right">Acumulado (Bags)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${rows.length === 0
+                    ? `<tr><td colspan="4" class="py-3 px-3 text-center text-slate-400">Sem registros</td></tr>`
+                    : rows.map(r => `
+                      <tr>
+                        <td class="py-2 px-3 font-bold text-slate-800">${r.label}</td>
+                        <td class="py-2 px-3 text-right font-extrabold text-sky-700">${r.per}</td>
+                        <td class="py-2 px-3 text-right text-slate-600">${r.ant}</td>
+                        <td class="py-2 px-3 text-right font-extrabold text-slate-900">${r.acum}</td>
+                      </tr>
+                    `).join('')
+                  }
+                  <tr class="bg-slate-50 font-extrabold border-t-2 border-slate-200">
+                    <td class="py-2 px-3 text-slate-900">TOTAL</td>
+                    <td class="py-2 px-3 text-right text-sky-800">${totPer}</td>
+                    <td class="py-2 px-3 text-right text-slate-700">${totAnt}</td>
+                    <td class="py-2 px-3 text-right text-slate-950">${totAcum}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      };
+
+      // Performance
+      const totalBagsPer = curGuias.reduce((s, g) => s + g.qtd, 0);
+      const uniquePlates = new Set(curGuias.map(g => g.placa)).size;
+      const avgBagsPerTrip = curGuias.length > 0 ? Math.round(totalBagsPer / curGuias.length) : 0;
+      const hoursSet = new Set(curGuias.map(g => (g.horaCais || '').split(':')[0]).filter(Boolean));
+      const activeHours = hoursSet.size || (curGuias.length > 0 ? 1 : 0);
+      const avgBagsPerHour = activeHours > 0 ? Math.round(totalBagsPer / activeHours) : 0;
+      const avgTripsPerHour = activeHours > 0 ? (curGuias.length / activeHours).toFixed(1) : '0';
+      const totalParMin = parList.reduce((s, p) => s + (p.fim ? calcDurationMinutes(p.inicio, p.fim) : 0), 0);
+
+      box.innerHTML = `
+        <div class="border-b-2 border-slate-900 pb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-700">Porto de Imbituba • Big Bags</div>
+            <h2 class="text-xl font-extrabold text-slate-900">RELATÓRIO CONSOLIDADO DO PERÍODO</h2>
+          </div>
+          <div class="text-right text-xs text-slate-600">
+            <div><strong>Data:</strong> ${formatDateBR(fData)}</div>
+            <div><strong>Período:</strong> ${fPer === 'ALL' ? 'Todos os turnos do dia' : fPer}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs">
+          <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Navio</span><strong class="text-slate-900">${opObj.navio}</strong></div>
+          <div><span class="text-slate-400 block text-[10px] uppercase font-bold">ID Viagem</span><strong class="text-indigo-700">${opObj.id}</strong></div>
+          <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Carga</span><strong class="text-slate-900">${meta.carga || '-'}</strong></div>
+          <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Empresa / Operador</span><strong class="text-slate-900">${meta.operador || '-'}</strong></div>
+          <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Guindaste</span><strong class="text-slate-900">${meta.guindaste || '-'}</strong></div>
+          <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Equipe</span><strong class="text-slate-900">${meta.equipe || '-'}</strong></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          ${renderGroupTable('Resultado por Porão', 'Porão', rowsPorao)}
+          ${renderGroupTable('Resultado por Terno', 'Terno', rowsTerno)}
+        </div>
+
+        ${renderGroupTable('Resultado por Equipamento (Guindaste)', 'Guindaste / Equipamento', rowsEquip)}
+
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">Performance do Período</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50"><div class="text-2xl font-extrabold text-slate-900">${uniquePlates}</div><div class="text-[11px] font-semibold text-slate-500">Veículos Únicos</div></div>
+            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50"><div class="text-2xl font-extrabold text-slate-900">${curGuias.length}</div><div class="text-[11px] font-semibold text-slate-500">Total de Viagens</div></div>
+            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50"><div class="text-2xl font-extrabold text-sky-700">${avgBagsPerTrip}</div><div class="text-[11px] font-semibold text-slate-500">Média Bags / Viagem</div></div>
+            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50"><div class="text-2xl font-extrabold text-sky-700">${avgBagsPerHour}</div><div class="text-[11px] font-semibold text-slate-500">Média Bags / Hora</div></div>
+            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50"><div class="text-2xl font-extrabold text-emerald-700">${avgTripsPerHour}</div><div class="text-[11px] font-semibold text-slate-500">Média Viagens / Hora</div></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Paralisações do Período</h3>
+            <span class="text-xs font-bold text-amber-800">Total parado: ${formatMinutes(totalParMin)}</span>
+          </div>
+          ${parList.length === 0
+            ? '<p class="text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl p-3">Nenhuma paralisação registrada neste período.</p>'
+            : `<div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                      <th class="py-2 px-3">Terno</th>
+                      <th class="py-2 px-3">Porão</th>
+                      <th class="py-2 px-3">Motivo</th>
+                      <th class="py-2 px-3">Início</th>
+                      <th class="py-2 px-3">Término</th>
+                      <th class="py-2 px-3 text-right">Duração</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${parList.map(p => `
+                      <tr>
+                        <td class="py-2 px-3 font-semibold">${p.terno}</td>
+                        <td class="py-2 px-3">${p.porao}</td>
+                        <td class="py-2 px-3 font-medium text-slate-800">${p.motivo}</td>
+                        <td class="py-2 px-3 font-bold">${p.inicio}</td>
+                        <td class="py-2 px-3 font-bold">${p.fim || 'Em andamento'}</td>
+                        <td class="py-2 px-3 text-right font-bold text-amber-800">${p.fim ? formatMinutes(calcDurationMinutes(p.inicio, p.fim)) : '-'}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>`
+          }
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Observações</h3>
+            ${canEditCais() && metaKey ? `<button type="button" onclick="saveConsolidadoObs('${metaKey}', '${selectedOpId}', '${fData}', '${fPer}')" class="no-print text-xs bg-sky-600 hover:bg-sky-700 text-white font-bold px-3 py-1 rounded-lg">Salvar Observações</button>` : ''}
+          </div>
+          <textarea id="consolidado-obs-input" rows="3" ${!canEditCais() || !metaKey ? 'disabled' : ''} placeholder="Anotações gerais do período..." class="w-full rounded-xl border border-slate-300 p-3 text-xs bg-white">${meta.observacoes || ''}</textarea>
+        </div>
+      `;
+    }
+
     function getGuiaHourDate(g) {
       if (!g.data || !g.horaCais || !g.horaCais.includes(':')) return null;
       const [y, m, d] = g.data.split('-').map(Number);
       const hh = parseInt(g.horaCais.split(':')[0], 10);
       if (isNaN(y) || isNaN(m) || isNaN(d) || isNaN(hh)) return null;
       const dt = new Date(y, m - 1, d, hh, 0, 0, 0);
-      // No turno 19:00 - 01:00, hora 00:xx pertence ao dia civil seguinte
       if (g.periodo === '19:00 - 01:00' && hh === 0) dt.setDate(dt.getDate() + 1);
       return dt;
     }
@@ -2171,9 +2624,7 @@
       const canvas = document.getElementById('report-prod-chart');
       if (!canvas || typeof Chart === 'undefined') return;
 
-      let labels = [];
-      let bagsData = [];
-      let tripsData = [];
+      let labels = [], bagsData = [], tripsData = [];
 
       if (reportMode === 'PERIODO') {
         const fPer = document.getElementById('rep-filter-periodo').value;
@@ -2184,8 +2635,7 @@
           '19:00 - 01:00': ['19', '20', '21', '22', '23', '00']
         };
         const baseHours = shiftHoursMap[fPer] || Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
-        const bagsMap = {};
-        const tripsMap = {};
+        const bagsMap = {}, tripsMap = {};
         baseHours.forEach(h => { bagsMap[h] = 0; tripsMap[h] = 0; });
 
         filteredGuias.forEach(g => {
@@ -2278,23 +2728,13 @@
             legend: { display: false },
             tooltip: {
               callbacks: {
-                label: (ctx) => {
-                  const idx = ctx.dataIndex;
-                  return ` ${ctx.parsed.y} Big Bags (${tripsData[idx] || 0} viagens)`;
-                }
+                label: (ctx) => ` ${ctx.parsed.y} Big Bags (${tripsData[ctx.dataIndex] || 0} viagens)`
               }
             }
           },
           scales: {
-            y: {
-              beginAtZero: true,
-              title: { display: true, text: 'Qtd. Big Bags', font: { size: 11, weight: 'bold' } },
-              ticks: { precision: 0 }
-            },
-            x: {
-              title: { display: true, text: 'Horário', font: { size: 11, weight: 'bold' } },
-              ticks: { maxRotation: 45, minRotation: 0, autoSkip: true, maxTicksLimit: 18 }
-            }
+            y: { beginAtZero: true, title: { display: true, text: 'Qtd. Big Bags', font: { size: 11, weight: 'bold' } }, ticks: { precision: 0 } },
+            x: { title: { display: true, text: 'Horário', font: { size: 11, weight: 'bold' } }, ticks: { maxRotation: 45, minRotation: 0, autoSkip: true, maxTicksLimit: 18 } }
           }
         }
       });
@@ -2304,6 +2744,12 @@
       populateReportOpSelect();
       const selectedOpId = document.getElementById('rep-filter-op').value || getActiveOpId();
       const opObj = stateOps.find(o => o.id === selectedOpId);
+
+      if (reportMode === 'CONSOLIDADO') {
+        renderConsolidatedReport(selectedOpId, opObj);
+        return;
+      }
+
       const opLabel = getOpLabel(opObj);
       const filtered = getFilteredReportGuias();
       const filteredPar = getFilteredReportParalisacoes();
@@ -2336,10 +2782,8 @@
         <div class="bg-white p-4 rounded-2xl border border-amber-200 shadow-sm"><div class="text-xs text-amber-700 font-semibold">Tempo Parado</div><div class="text-2xl font-extrabold text-amber-800 mt-1">${formatMinutes(totalParMin)}</div></div>
       `;
 
-      // Gráfico de produção por hora
       renderProductionChart(filtered);
 
-      // Paralisações no relatório
       document.getElementById('report-par-total').textContent = `Total parado: ${formatMinutes(totalParMin)}`;
       const parBox = document.getElementById('report-paralisacoes-box');
       if (filteredPar.length === 0) {
@@ -2373,7 +2817,6 @@
         `;
       }
 
-      // Tabela de Guias
       const tbody = document.getElementById('report-table-body');
       if (filtered.length === 0) {
         tbody.innerHTML = '<tr><td colspan="12" class="py-8 text-center text-slate-400">Nenhum registro encontrado.</td></tr>';
@@ -2394,8 +2837,11 @@
           <td class="py-2 px-2.5 text-slate-600">${g.horaGate || '-'}</td>
           <td class="py-2 px-2.5 text-slate-600">${g.horaDestino || '-'}</td>
           <td class="py-2 px-2.5">${statusBadge(g)}</td>
-          <td class="py-2 px-2.5 text-right no-print">
-            ${showEdit ? `<button type="button" onclick="openEditModal('${g.id}')" class="text-sky-700 hover:underline font-bold">Editar</button>` : '-'}
+          <td class="py-2 px-2.5 text-right no-print whitespace-nowrap space-x-2">
+            ${showEdit ? `
+              <button type="button" onclick="openEditModal('${g.id}')" class="text-sky-700 hover:underline font-bold">Editar</button>
+              <button type="button" onclick="deleteGuia('${g.id}')" class="text-rose-600 hover:underline font-bold">Excluir</button>
+            ` : '-'}
           </td>
         </tr>
       `).join('');
