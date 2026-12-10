@@ -290,8 +290,8 @@
               </div>
             </div>
 
-            <!-- Linha 2: Carga, Empresa/Operador, Guindaste/Equipamento, Equipe -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+            <!-- Linha 2: Carga, Empresa/Operador, Guindaste/Equipamento -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               <!-- Carga -->
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Carga</label>
@@ -322,16 +322,38 @@
                   <button type="button" onclick="cancelNewCatalogItem('guindaste')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
                 </div>
               </div>
-              <!-- Equipe -->
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Equipe (Chefe / Conferente)</label>
-                <select id="cfg-equipe-select" onchange="onCatalogSelectChange('equipe')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
-                <div id="new-equipe-box" class="hidden mt-1.5 flex gap-1.5">
-                  <input type="text" id="new-equipe-val" placeholder="Ex: HEBER / AURÉLIO" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none" />
-                  <button type="button" onclick="confirmNewCatalogItem('equipe')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
-                  <button type="button" onclick="cancelNewCatalogItem('equipe')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
+            </div>
+
+            <!-- Linha 2.5: Equipe de Trabalho do Período (Função + Conferente) -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="text-xs font-bold text-slate-700">Equipe de Trabalho do Período (Função + Conferente)</label>
+                <span class="text-[11px] text-slate-400">Adicione quantos conferentes forem necessários neste turno</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+                <div class="sm:col-span-4">
+                  <select id="cfg-funcaoEquipe-select" onchange="onCatalogSelectChange('funcaoEquipe')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                  <div id="new-funcaoEquipe-box" class="hidden mt-1.5 flex gap-1.5">
+                    <input type="text" id="new-funcaoEquipe-val" placeholder="Ex: CHEFE, BALANÇA, CAIS..." class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none" />
+                    <button type="button" onclick="confirmNewCatalogItem('funcaoEquipe')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
+                    <button type="button" onclick="cancelNewCatalogItem('funcaoEquipe')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
+                  </div>
+                </div>
+                <div class="sm:col-span-6">
+                  <select id="cfg-equipe-select" onchange="onCatalogSelectChange('equipe')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                  <div id="new-equipe-box" class="hidden mt-1.5 flex gap-1.5">
+                    <input type="text" id="new-equipe-val" placeholder="Nome do Conferente" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none" />
+                    <button type="button" onclick="confirmNewCatalogItem('equipe')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
+                    <button type="button" onclick="cancelNewCatalogItem('equipe')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
+                  </div>
+                </div>
+                <div class="sm:col-span-2">
+                  <button type="button" id="btn-add-equipe" onclick="addEquipeMember()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 px-3 rounded-lg transition">
+                    + Adicionar
+                  </button>
                 </div>
               </div>
+              <div id="cfg-equipe-list" class="flex flex-wrap gap-2"></div>
             </div>
 
             <!-- Linha 3: Lote Padrão -->
@@ -994,7 +1016,10 @@
     let stateGuias = [];
     let stateParalisacoes = [];
     let stateUsers = [];
-    let stateCatalogs = { carga: [], operador: [], guindaste: [], equipe: [] };
+    const DEFAULT_FUNCOES_EQUIPE = ['CHEFE', 'BALANÇA', 'CONFERENTE DE CAIS'];
+    let stateCatalogs = { carga: [], operador: [], guindaste: [], equipe: [], funcaoEquipe: [...DEFAULT_FUNCOES_EQUIPE] };
+    let pendingEquipeFuncao = '';
+    let pendingEquipeNome = '';
     let statePeriodosMeta = {}; // key -> { opId, data, periodo, carga, operador, guindaste, equipe, observacoes }
     let unsubs = [];
 
@@ -1223,7 +1248,8 @@
           carga: Array.isArray(d.carga) ? d.carga : [],
           operador: Array.isArray(d.operador) ? d.operador : [],
           guindaste: Array.isArray(d.guindaste) ? d.guindaste : [],
-          equipe: Array.isArray(d.equipe) ? d.equipe : []
+          equipe: Array.isArray(d.equipe) ? d.equipe : [],
+          funcaoEquipe: Array.isArray(d.funcaoEquipe) && d.funcaoEquipe.length > 0 ? d.funcaoEquipe : [...DEFAULT_FUNCOES_EQUIPE]
         };
         renderCatalogSelects();
       }));
@@ -1274,36 +1300,142 @@
       return key ? (statePeriodosMeta[key] || {}) : {};
     }
 
+    function getMetaEquipeMembros(meta) {
+      if (!meta) return [];
+      if (Array.isArray(meta.equipeMembros)) return meta.equipeMembros;
+      if (meta.equipe) return [{ funcao: 'EQUIPE', nome: meta.equipe }];
+      return [];
+    }
+
     function renderCatalogSelects() {
       const meta = getActivePeriodMeta();
-      const fields = [
-        { key: 'carga', placeholder: 'Selecionar carga...' },
-        { key: 'operador', placeholder: 'Selecionar operador...' },
-        { key: 'guindaste', placeholder: 'Selecionar guindaste...' },
-        { key: 'equipe', placeholder: 'Selecionar equipe...' }
-      ];
       const editable = canEditCais();
 
-      fields.forEach(f => {
+      // Campos simples vinculados diretamente ao período
+      const simpleFields = [
+        { key: 'carga', placeholder: 'Selecionar carga...' },
+        { key: 'operador', placeholder: 'Selecionar operador...' },
+        { key: 'guindaste', placeholder: 'Selecionar guindaste...' }
+      ];
+
+      simpleFields.forEach(f => {
         const sel = document.getElementById(`cfg-${f.key}-select`);
         if (!sel) return;
         const list = stateCatalogs[f.key] || [];
         const curVal = meta[f.key] || '';
 
-        let html = `<option value="">${f.placeholder}</option>`;
-        list.forEach(item => {
-          html += `<option value="${item}">${item}</option>`;
-        });
-        if (curVal && !list.includes(curVal)) {
-          html += `<option value="${curVal}">${curVal}</option>`;
-        }
-        if (editable) {
-          html += `<option value="__NEW__">+ Cadastrar novo...</option>`;
-        }
-        sel.innerHTML = html;
+        let opts = `<option value="">${f.placeholder}</option>`;
+        list.forEach(item => { opts += `<option value="${item}">${item}</option>`; });
+        if (curVal && !list.includes(curVal)) opts += `<option value="${curVal}">${curVal}</option>`;
+        if (editable) opts += `<option value="__NEW__">+ Cadastrar novo...</option>`;
+
+        sel.innerHTML = opts;
         sel.value = curVal;
         sel.disabled = headerLocked || !editable;
       });
+
+      // Campos de composição de Equipe (Função + Conferente)
+      const teamFields = [
+        { key: 'funcaoEquipe', placeholder: 'Função no período...', current: pendingEquipeFuncao },
+        { key: 'equipe', placeholder: 'Selecionar conferente...', current: pendingEquipeNome }
+      ];
+
+      teamFields.forEach(f => {
+        const sel = document.getElementById(`cfg-${f.key}-select`);
+        if (!sel) return;
+        const list = stateCatalogs[f.key] || [];
+        let opts = `<option value="">${f.placeholder}</option>`;
+        list.forEach(item => { opts += `<option value="${item}">${item}</option>`; });
+        if (f.current && !list.includes(f.current)) opts += `<option value="${f.current}">${f.current}</option>`;
+        if (editable) opts += `<option value="__NEW__">+ Cadastrar novo...</option>`;
+
+        sel.innerHTML = opts;
+        sel.value = f.current || '';
+        sel.disabled = headerLocked || !editable;
+      });
+
+      const addBtn = document.getElementById('btn-add-equipe');
+      if (addBtn) addBtn.disabled = headerLocked || !editable;
+
+      renderEquipePeriodList();
+    }
+
+    function renderEquipePeriodList() {
+      const box = document.getElementById('cfg-equipe-list');
+      if (!box) return;
+      const meta = getActivePeriodMeta();
+      const membros = getMetaEquipeMembros(meta);
+      const editable = canEditCais() && !headerLocked;
+
+      if (membros.length === 0) {
+        box.innerHTML = '<span class="text-xs text-slate-400">Nenhum conferente adicionado à equipe deste período.</span>';
+        return;
+      }
+
+      box.innerHTML = membros.map((m, idx) => `
+        <div class="inline-flex items-center gap-1.5 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs shadow-sm">
+          <span class="font-extrabold text-sky-800 uppercase">${m.funcao}:</span>
+          <span class="font-semibold text-slate-800">${m.nome}</span>
+          ${editable ? `<button type="button" onclick="removeEquipeMember(${idx})" title="Remover da equipe" class="ml-1 text-rose-600 hover:text-rose-800 font-bold">✕</button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    async function addEquipeMember() {
+      if (!canEditCais() || headerLocked) return;
+      const funcao = document.getElementById('cfg-funcaoEquipe-select').value;
+      const nome = document.getElementById('cfg-equipe-select').value;
+      if (!funcao || funcao === '__NEW__') { showToast('Selecione ou cadastre a função no período.'); return; }
+      if (!nome || nome === '__NEW__') { showToast('Selecione ou cadastre o conferente.'); return; }
+
+      const opId = getActiveOpId();
+      const data = document.getElementById('cfg-data').value;
+      const periodo = document.getElementById('cfg-periodo').value;
+      const key = makePeriodMetaKey(opId, data, periodo);
+      if (!key) { showToast('Selecione um navio antes de montar a equipe.'); return; }
+
+      const meta = statePeriodosMeta[key] || {};
+      const membros = [...getMetaEquipeMembros(meta)];
+      if (membros.some(m => m.funcao === funcao && m.nome === nome)) {
+        showToast('Este conferente já está listado com esta função neste período.');
+        return;
+      }
+      membros.push({ funcao, nome });
+
+      await db.collection('periodos_meta').doc(key).set({
+        opId,
+        data,
+        periodo,
+        equipeMembros: membros,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+
+      pendingEquipeFuncao = '';
+      pendingEquipeNome = '';
+      renderCatalogSelects();
+      showToast(`${funcao}: ${nome} adicionado à equipe do período!`);
+    }
+
+    async function removeEquipeMember(idx) {
+      if (!canEditCais() || headerLocked) return;
+      const opId = getActiveOpId();
+      const data = document.getElementById('cfg-data').value;
+      const periodo = document.getElementById('cfg-periodo').value;
+      const key = makePeriodMetaKey(opId, data, periodo);
+      if (!key) return;
+
+      const meta = statePeriodosMeta[key] || {};
+      const membros = [...getMetaEquipeMembros(meta)];
+      membros.splice(idx, 1);
+
+      await db.collection('periodos_meta').doc(key).set({
+        opId,
+        data,
+        periodo,
+        equipeMembros: membros,
+        equipe: '',
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
     }
 
     async function savePeriodMetaField(field, value) {
@@ -1333,7 +1465,13 @@
         inp.focus();
       } else {
         box.classList.add('hidden');
-        savePeriodMetaField(field, sel.value);
+        if (field === 'funcaoEquipe') {
+          pendingEquipeFuncao = sel.value;
+        } else if (field === 'equipe') {
+          pendingEquipeNome = sel.value;
+        } else {
+          savePeriodMetaField(field, sel.value);
+        }
       }
     }
 
@@ -1345,9 +1483,20 @@
 
       const updatedList = Array.from(new Set([...(stateCatalogs[field] || []), val])).sort();
       await db.collection('catalogos').doc('opcoes').set({ [field]: updatedList }, { merge: true });
-      await savePeriodMetaField(field, val);
       document.getElementById(`new-${field}-box`).classList.add('hidden');
-      showToast(`"${val}" cadastrado e selecionado para este período!`);
+
+      if (field === 'funcaoEquipe') {
+        pendingEquipeFuncao = val;
+        renderCatalogSelects();
+        showToast(`Função "${val}" cadastrada! Escolha o conferente e clique em + Adicionar.`);
+      } else if (field === 'equipe') {
+        pendingEquipeNome = val;
+        renderCatalogSelects();
+        showToast(`Conferente "${val}" cadastrado! Clique em + Adicionar para incluir na equipe.`);
+      } else {
+        await savePeriodMetaField(field, val);
+        showToast(`"${val}" cadastrado e selecionado para este período!`);
+      }
     }
 
     function cancelNewCatalogItem(field) {
@@ -1835,6 +1984,7 @@
       const badge = document.getElementById('header-status-badge');
       const card = document.getElementById('header-card');
 
+      renderEquipePeriodList();
       if (headerLocked) {
         btn.textContent = 'Destravar Cabeçalho';
         btn.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-white hover:bg-slate-700 transition';
@@ -2537,13 +2687,12 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs">
           <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Navio</span><strong class="text-slate-900">${opObj.navio}</strong></div>
           <div><span class="text-slate-400 block text-[10px] uppercase font-bold">ID Viagem</span><strong class="text-indigo-700">${opObj.id}</strong></div>
           <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Carga</span><strong class="text-slate-900">${meta.carga || '-'}</strong></div>
           <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Empresa / Operador</span><strong class="text-slate-900">${meta.operador || '-'}</strong></div>
           <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Guindaste</span><strong class="text-slate-900">${meta.guindaste || '-'}</strong></div>
-          <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Equipe</span><strong class="text-slate-900">${meta.equipe || '-'}</strong></div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -2552,6 +2701,36 @@
         </div>
 
         ${renderGroupTable('Resultado por Equipamento (Guindaste)', 'Guindaste / Equipamento', rowsEquip)}
+
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">Equipe de Trabalho</h3>
+          ${(() => {
+            const equipeList = getMetaEquipeMembros(meta);
+            if (equipeList.length === 0) {
+              return '<p class="text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl p-3">Nenhuma equipe registrada neste período.</p>';
+            }
+            return `
+              <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                      <th class="py-2 px-3 w-1/3">Função</th>
+                      <th class="py-2 px-3">Conferente</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${equipeList.map(m => `
+                      <tr>
+                        <td class="py-2 px-3 font-extrabold text-sky-800 uppercase">${m.funcao}</td>
+                        <td class="py-2 px-3 font-bold text-slate-900">${m.nome}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          })()}
+        </div>
 
         <div>
           <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">Performance do Período</h3>
