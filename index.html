@@ -246,152 +246,181 @@
           </button>
         </div>
 
-        <!-- Cabeçalho Fixo do Turno -->
-        <div id="header-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 transition">
+        <!-- BLOCO 1: DADOS DA OPERAÇÃO (PROPOSTA 2 - 3 SUBTAGS MODULARES) -->
+        <div id="op-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 transition">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="font-bold text-slate-900 text-base">Cabeçalho Fixo do Período</h2>
-              <span id="header-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-                Cabeçalho destravado
-              </span>
+              <h2 class="font-bold text-slate-900 text-base">Dados da Operação</h2>
               <span id="op-status-badge" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300">
                 Operação Encerrada
               </span>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button id="btn-toggle-op-status" type="button" onclick="toggleOperationStatus()" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-100 text-rose-900 border border-rose-300 hover:bg-rose-200 transition">
-                Encerrar Operação
-              </button>
-              <button id="btn-lock-header" type="button" onclick="toggleHeaderLock()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition">
-                Travar Cabeçalho
-              </button>
-            </div>
+            <p class="text-[11px] text-slate-400">Carga, Operador, Guindaste e Equipe ficam vinculados ao período vigente e reiniciam a cada turno.</p>
           </div>
-          <p class="text-xs text-slate-500 mb-3">Selecione um navio já cadastrado ou crie uma nova operação. Carga, Operador, Guindaste e Equipe ficam vinculados ao período vigente e reiniciam a cada turno.</p>
 
-          <div id="header-fields" class="space-y-3">
-            <!-- Linha 1: Navio, ID Viagem, Data, Período, Terno, Porão -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-3">
-              <div class="col-span-2 sm:col-span-2 lg:col-span-3">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Navio / Operação (ID automático)</label>
-                <select id="cfg-op-select" onchange="onOpSelectChange()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
-                <div id="new-op-box" class="hidden mt-1.5 flex gap-1.5">
-                  <input type="text" id="new-op-navio" placeholder="Nome do Navio (Ex: PELICAN ARROW)" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
-                  <button type="button" onclick="confirmNewOperation()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Salvar</button>
-                  <button type="button" onclick="cancelNewOperation()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-lg">✕</button>
+          <div id="op-fields" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- SUBTAG 1: NAVIO & TURNO -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-3">
+              <div class="space-y-3">
+                <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
+                  <span class="text-sm">🚢</span>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Navio & Turno</h3>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Navio / Operação (ID automático)</label>
+                  <select id="cfg-op-select" onchange="onOpSelectChange()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                  <div id="new-op-box" class="hidden mt-1.5 flex gap-1.5">
+                    <input type="text" id="new-op-navio" placeholder="Nome do Navio (Ex: PELICAN ARROW)" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                    <button type="button" onclick="confirmNewOperation()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Salvar</button>
+                    <button type="button" onclick="cancelNewOperation()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-lg">✕</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ID Viagem</label>
+                    <input type="text" id="cfg-viagem" readonly class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-indigo-700 uppercase" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Data</label>
+                    <input type="date" id="cfg-data" onchange="onShiftHeaderTimeChange()" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Período / Turno</label>
+                  <select id="cfg-periodo" onchange="onShiftHeaderTimeChange()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <option value="01:00 - 07:00">01:00 - 07:00</option>
+                    <option value="07:00 - 13:00">07:00 - 13:00</option>
+                    <option value="13:00 - 19:00">13:00 - 19:00</option>
+                    <option value="19:00 - 01:00">19:00 - 01:00</option>
+                  </select>
                 </div>
               </div>
-              <div class="lg:col-span-2">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">ID Viagem</label>
-                <input type="text" id="cfg-viagem" readonly class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-indigo-700 uppercase" />
-              </div>
-              <div class="lg:col-span-2">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Data</label>
-                <input type="date" id="cfg-data" onchange="onShiftHeaderTimeChange()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
-              </div>
-              <div class="lg:col-span-2">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Período / Turno</label>
-                <select id="cfg-periodo" onchange="onShiftHeaderTimeChange()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500">
-                  <option value="01:00 - 07:00">01:00 - 07:00</option>
-                  <option value="07:00 - 13:00">07:00 - 13:00</option>
-                  <option value="13:00 - 19:00">13:00 - 19:00</option>
-                  <option value="19:00 - 01:00">19:00 - 01:00</option>
-                </select>
-              </div>
-              <div class="lg:col-span-1">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Terno</label>
-                <input type="text" id="cfg-terno" placeholder="Ex: 2" oninput="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
-              </div>
-              <div class="lg:col-span-2">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Porão</label>
-                <select id="cfg-porao" onchange="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500">
-                  <option value="Porão 1">Porão 1</option>
-                  <option value="Porão 2">Porão 2</option>
-                  <option value="Porão 3">Porão 3</option>
-                  <option value="Porão 4">Porão 4</option>
-                  <option value="Porão 5">Porão 5</option>
-                  <option value="Porão 6">Porão 6</option>
-                  <option value="Porão 7">Porão 7</option>
-                  <option value="Porão 8">Porão 8</option>
-                  <option value="Porão 9">Porão 9</option>
-                  <option value="Porão 10">Porão 10</option>
-                  <option value="Porão 11">Porão 11</option>
-                  <option value="Porão 12">Porão 12</option>
-                </select>
-              </div>
+
+              <button id="btn-toggle-op-status" type="button" onclick="toggleOperationStatus()" class="hidden w-full text-xs font-bold px-3 py-2 rounded-lg bg-rose-50 text-rose-800 border border-rose-300 hover:bg-rose-100 transition">
+                Encerrar Operação
+              </button>
             </div>
 
-            <!-- Linha 2: Carga, Empresa/Operador, Guindaste/Equipamento -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-              <!-- Carga -->
+            <!-- SUBTAG 2: CARGA & EQUIPAMENTOS -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-3">
+              <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
+                <span class="text-sm">📦</span>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Carga & Equipamentos</h3>
+              </div>
+
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Carga</label>
                 <select id="cfg-carga-select" onchange="onCatalogSelectChange('carga')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
                 <div id="new-carga-box" class="hidden mt-1.5 flex gap-1.5">
-                  <input type="text" id="new-carga-val" placeholder="Ex: SULFATO DE SÓDIO" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none" />
+                  <input type="text" id="new-carga-val" placeholder="Ex: SULFATO DE SÓDIO" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none" />
                   <button type="button" onclick="confirmNewCatalogItem('carga')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
                   <button type="button" onclick="cancelNewCatalogItem('carga')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
                 </div>
               </div>
-              <!-- Empresa / Operador -->
+
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Empresa / Operador</label>
                 <select id="cfg-operador-select" onchange="onCatalogSelectChange('operador')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
                 <div id="new-operador-box" class="hidden mt-1.5 flex gap-1.5">
-                  <input type="text" id="new-operador-val" placeholder="Ex: GRANEIS IMBITUBA" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none" />
+                  <input type="text" id="new-operador-val" placeholder="Ex: GRANEIS IMBITUBA" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none" />
                   <button type="button" onclick="confirmNewCatalogItem('operador')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
                   <button type="button" onclick="cancelNewCatalogItem('operador')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
                 </div>
               </div>
-              <!-- Guindaste / Equipamento -->
+
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Guindaste / Equipamento</label>
                 <select id="cfg-guindaste-select" onchange="onCatalogSelectChange('guindaste')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
                 <div id="new-guindaste-box" class="hidden mt-1.5 flex gap-1.5">
-                  <input type="text" id="new-guindaste-val" placeholder="Ex: LIEBHERR 04" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none" />
+                  <input type="text" id="new-guindaste-val" placeholder="Ex: LIEBHERR 04" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none" />
                   <button type="button" onclick="confirmNewCatalogItem('guindaste')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
                   <button type="button" onclick="cancelNewCatalogItem('guindaste')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
                 </div>
               </div>
             </div>
 
-            <!-- Linha 2.5: Equipe de Trabalho do Período (Função + Conferente) -->
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <label class="text-xs font-bold text-slate-700">Equipe de Trabalho do Período (Função + Conferente)</label>
-                <span class="text-[11px] text-slate-400">Adicione quantos conferentes forem necessários neste turno</span>
+            <!-- SUBTAG 3: EQUIPE DE TRABALHO -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-3">
+              <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
+                <span class="text-sm">👥</span>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Equipe de Trabalho</h3>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
-                <div class="sm:col-span-4">
-                  <select id="cfg-funcaoEquipe-select" onchange="onCatalogSelectChange('funcaoEquipe')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
-                  <div id="new-funcaoEquipe-box" class="hidden mt-1.5 flex gap-1.5">
-                    <input type="text" id="new-funcaoEquipe-val" placeholder="Ex: CHEFE, BALANÇA, CAIS..." class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none" />
-                    <button type="button" onclick="confirmNewCatalogItem('funcaoEquipe')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
-                    <button type="button" onclick="cancelNewCatalogItem('funcaoEquipe')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
-                  </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Função no período</label>
+                <select id="cfg-funcaoEquipe-select" onchange="onCatalogSelectChange('funcaoEquipe')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                <div id="new-funcaoEquipe-box" class="hidden mt-1.5 flex gap-1.5">
+                  <input type="text" id="new-funcaoEquipe-val" placeholder="Ex: CHEFE, BALANÇA, CAIS..." class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none" />
+                  <button type="button" onclick="confirmNewCatalogItem('funcaoEquipe')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
+                  <button type="button" onclick="cancelNewCatalogItem('funcaoEquipe')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
                 </div>
-                <div class="sm:col-span-6">
-                  <select id="cfg-equipe-select" onchange="onCatalogSelectChange('equipe')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
-                  <div id="new-equipe-box" class="hidden mt-1.5 flex gap-1.5">
-                    <input type="text" id="new-equipe-val" placeholder="Nome do Conferente" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase focus:outline-none" />
-                    <button type="button" onclick="confirmNewCatalogItem('equipe')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
-                    <button type="button" onclick="cancelNewCatalogItem('equipe')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Conferente</label>
+                <div class="flex gap-2 items-start">
+                  <div class="flex-1">
+                    <select id="cfg-equipe-select" onchange="onCatalogSelectChange('equipe')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                    <div id="new-equipe-box" class="hidden mt-1.5 flex gap-1.5">
+                      <input type="text" id="new-equipe-val" placeholder="Nome do Conferente" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none" />
+                      <button type="button" onclick="confirmNewCatalogItem('equipe')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
+                      <button type="button" onclick="cancelNewCatalogItem('equipe')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
+                    </div>
                   </div>
-                </div>
-                <div class="sm:col-span-2">
-                  <button type="button" id="btn-add-equipe" onclick="addEquipeMember()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 px-3 rounded-lg transition">
+                  <button type="button" id="btn-add-equipe" onclick="addEquipeMember()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 px-3 rounded-lg transition shrink-0">
                     + Adicionar
                   </button>
                 </div>
               </div>
-              <div id="cfg-equipe-list" class="flex flex-wrap gap-2"></div>
-            </div>
 
-            <!-- Linha 3: Lote Padrão -->
-            <div>
+              <div id="cfg-equipe-list" class="flex flex-wrap gap-1.5 bg-white border border-dashed border-slate-300 rounded-lg p-2.5 min-h-[48px] items-center"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOCO 2: CABEÇALHO FIXO (LOTE, TERNO, PORÃO) -->
+        <div id="header-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 transition">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="font-bold text-slate-900 text-base">Cabeçalho Fixo</h2>
+              <span id="header-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                Cabeçalho destravado
+              </span>
+            </div>
+            <button id="btn-lock-header" type="button" onclick="toggleHeaderLock()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition">
+              Travar Cabeçalho
+            </button>
+          </div>
+
+          <div id="header-fields" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-6">
               <label class="block text-xs font-semibold text-slate-600 mb-1">Lote Padrão do Período</label>
-              <select id="cfg-lote-select" onchange="onCfgLoteSelectChange()" class="hidden w-full sm:w-80 rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 mb-1"></select>
-              <input type="text" id="cfg-lote" placeholder="Ex: 3774" oninput="saveShiftConfig(); syncDefaultLote(true);" class="w-full sm:w-80 rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-sky-700 uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              <select id="cfg-lote-select" onchange="onCfgLoteSelectChange()" class="hidden w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-sky-700 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 mb-1"></select>
+              <input type="text" id="cfg-lote" placeholder="Ex: 3774" oninput="saveShiftConfig(); syncDefaultLote(true);" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-sky-700 uppercase bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Terno</label>
+              <input type="text" id="cfg-terno" placeholder="Ex: 2" oninput="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Porão</label>
+              <select id="cfg-porao" onchange="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                <option value="Porão 1">Porão 1</option>
+                <option value="Porão 2">Porão 2</option>
+                <option value="Porão 3">Porão 3</option>
+                <option value="Porão 4">Porão 4</option>
+                <option value="Porão 5">Porão 5</option>
+                <option value="Porão 6">Porão 6</option>
+                <option value="Porão 7">Porão 7</option>
+                <option value="Porão 8">Porão 8</option>
+                <option value="Porão 9">Porão 9</option>
+                <option value="Porão 10">Porão 10</option>
+                <option value="Porão 11">Porão 11</option>
+                <option value="Porão 12">Porão 12</option>
+              </select>
             </div>
           </div>
         </div>
@@ -1325,10 +1354,10 @@
           btnOpStatus.classList.remove('hidden');
           if (closed) {
             btnOpStatus.textContent = 'Reabrir Operação';
-            btnOpStatus.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 hover:bg-emerald-200 transition';
+            btnOpStatus.className = 'w-full text-xs font-bold px-3 py-2 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-300 hover:bg-emerald-100 transition';
           } else {
             btnOpStatus.textContent = 'Encerrar Operação';
-            btnOpStatus.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-100 text-rose-900 border border-rose-300 hover:bg-rose-200 transition';
+            btnOpStatus.className = 'w-full text-xs font-bold px-3 py-2 rounded-lg bg-rose-50 text-rose-800 border border-rose-300 hover:bg-rose-100 transition';
           }
         }
       }
@@ -2215,7 +2244,7 @@
 
     function applyHeaderLockUI() {
       const editable = canEditCais() && !isActiveOpClosed();
-      const inputs = document.querySelectorAll('#header-fields input:not([readonly]), #header-fields select, #header-fields button');
+      const inputs = document.querySelectorAll('#op-fields input:not([readonly]), #op-fields select, #op-fields button:not(#btn-toggle-op-status), #header-fields input:not([readonly]), #header-fields select, #header-fields button');
       inputs.forEach(el => {
         if (el.id === 'cfg-op-select') {
           el.disabled = headerLocked || !canEditCais();
