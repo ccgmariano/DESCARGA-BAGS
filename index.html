@@ -246,7 +246,7 @@
           </button>
         </div>
 
-        <!-- BLOCO 1: DADOS DA OPERAÇÃO (PROPOSTA 2 - 3 SUBTAGS MODULARES) -->
+        <!-- BLOCO 1: DADOS DA OPERAÇÃO (2 SUBTAGS: NAVIO & TURNO | TERNO) -->
         <div id="op-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 transition">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div class="flex flex-wrap items-center gap-2">
@@ -255,12 +255,12 @@
                 Operação Encerrada
               </span>
             </div>
-            <p class="text-[11px] text-slate-400">Carga, Operador, Guindaste e Equipe ficam vinculados ao período vigente e reiniciam a cada turno.</p>
+            <p class="text-[11px] text-slate-400">Navio & Turno é compartilhado; Terno (Carga, Guindaste e Equipe) é isolado por equipe/aparelho.</p>
           </div>
 
-          <div id="op-fields" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div id="op-fields" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <!-- SUBTAG 1: NAVIO & TURNO -->
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-3">
+            <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-3">
               <div class="space-y-3">
                 <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
                   <span class="text-sm">🚢</span>
@@ -288,14 +288,25 @@
                   </div>
                 </div>
 
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Período / Turno</label>
-                  <select id="cfg-periodo" onchange="onShiftHeaderTimeChange()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
-                    <option value="01:00 - 07:00">01:00 - 07:00</option>
-                    <option value="07:00 - 13:00">07:00 - 13:00</option>
-                    <option value="13:00 - 19:00">13:00 - 19:00</option>
-                    <option value="19:00 - 01:00">19:00 - 01:00</option>
-                  </select>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Período / Turno</label>
+                    <select id="cfg-periodo" onchange="onShiftHeaderTimeChange()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                      <option value="01:00 - 07:00">01:00 - 07:00</option>
+                      <option value="07:00 - 13:00">07:00 - 13:00</option>
+                      <option value="13:00 - 19:00">13:00 - 19:00</option>
+                      <option value="19:00 - 01:00">19:00 - 01:00</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Empresa / Operador</label>
+                    <select id="cfg-operador-select" onchange="onCatalogSelectChange('operador')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                    <div id="new-operador-box" class="hidden mt-1.5 flex gap-1.5">
+                      <input type="text" id="new-operador-val" placeholder="Ex: GRANEIS IMBITUBA" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none" />
+                      <button type="button" onclick="confirmNewCatalogItem('operador')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
+                      <button type="button" onclick="cancelNewCatalogItem('operador')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -304,84 +315,88 @@
               </button>
             </div>
 
-            <!-- SUBTAG 2: CARGA & EQUIPAMENTOS -->
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-3">
-              <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
-                <span class="text-sm">📦</span>
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Carga & Equipamentos</h3>
-              </div>
-
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Carga</label>
-                <select id="cfg-carga-select" onchange="onCatalogSelectChange('carga')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
-                <div id="new-carga-box" class="hidden mt-1.5 flex gap-1.5">
-                  <input type="text" id="new-carga-val" placeholder="Ex: SULFATO DE SÓDIO" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none" />
-                  <button type="button" onclick="confirmNewCatalogItem('carga')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
-                  <button type="button" onclick="cancelNewCatalogItem('carga')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
+            <!-- SUBTAG 2: TERNO (TERNO, CARGA, GUINDASTE E EQUIPE) -->
+            <div class="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm">👥</span>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Terno & Equipe de Trabalho</h3>
                 </div>
+                <span id="terno-active-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 border border-sky-200">Terno 1</span>
               </div>
 
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Empresa / Operador</label>
-                <select id="cfg-operador-select" onchange="onCatalogSelectChange('operador')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
-                <div id="new-operador-box" class="hidden mt-1.5 flex gap-1.5">
-                  <input type="text" id="new-operador-val" placeholder="Ex: GRANEIS IMBITUBA" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none" />
-                  <button type="button" onclick="confirmNewCatalogItem('operador')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
-                  <button type="button" onclick="cancelNewCatalogItem('operador')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Terno</label>
+                  <select id="cfg-terno" onchange="onTernoChange()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <option value="1">Terno 1</option>
+                    <option value="2">Terno 2</option>
+                    <option value="3">Terno 3</option>
+                    <option value="4">Terno 4</option>
+                    <option value="5">Terno 5</option>
+                    <option value="6">Terno 6</option>
+                    <option value="7">Terno 7</option>
+                    <option value="8">Terno 8</option>
+                    <option value="9">Terno 9</option>
+                    <option value="10">Terno 10</option>
+                  </select>
                 </div>
-              </div>
 
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Guindaste / Equipamento</label>
-                <select id="cfg-guindaste-select" onchange="onCatalogSelectChange('guindaste')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
-                <div id="new-guindaste-box" class="hidden mt-1.5 flex gap-1.5">
-                  <input type="text" id="new-guindaste-val" placeholder="Ex: LIEBHERR 04" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none" />
-                  <button type="button" onclick="confirmNewCatalogItem('guindaste')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
-                  <button type="button" onclick="cancelNewCatalogItem('guindaste')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- SUBTAG 3: EQUIPE DE TRABALHO -->
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-3">
-              <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
-                <span class="text-sm">👥</span>
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Equipe de Trabalho</h3>
-              </div>
-
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Função no período</label>
-                <select id="cfg-funcaoEquipe-select" onchange="onCatalogSelectChange('funcaoEquipe')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
-                <div id="new-funcaoEquipe-box" class="hidden mt-1.5 flex gap-1.5">
-                  <input type="text" id="new-funcaoEquipe-val" placeholder="Ex: CHEFE, BALANÇA, CAIS..." class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none" />
-                  <button type="button" onclick="confirmNewCatalogItem('funcaoEquipe')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
-                  <button type="button" onclick="cancelNewCatalogItem('funcaoEquipe')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Conferente</label>
-                <div class="flex gap-2 items-start">
-                  <div class="flex-1">
-                    <select id="cfg-equipe-select" onchange="onCatalogSelectChange('equipe')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
-                    <div id="new-equipe-box" class="hidden mt-1.5 flex gap-1.5">
-                      <input type="text" id="new-equipe-val" placeholder="Nome do Conferente" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none" />
-                      <button type="button" onclick="confirmNewCatalogItem('equipe')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
-                      <button type="button" onclick="cancelNewCatalogItem('equipe')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
-                    </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Carga</label>
+                  <select id="cfg-carga-select" onchange="onCatalogSelectChange('carga')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                  <div id="new-carga-box" class="hidden mt-1.5 flex gap-1.5">
+                    <input type="text" id="new-carga-val" placeholder="Ex: SULFATO DE SÓDIO" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none" />
+                    <button type="button" onclick="confirmNewCatalogItem('carga')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
+                    <button type="button" onclick="cancelNewCatalogItem('carga')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
                   </div>
-                  <button type="button" id="btn-add-equipe" onclick="addEquipeMember()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 px-3 rounded-lg transition shrink-0">
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Guindaste / Equipamento</label>
+                  <select id="cfg-guindaste-select" onchange="onCatalogSelectChange('guindaste')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                  <div id="new-guindaste-box" class="hidden mt-1.5 flex gap-1.5">
+                    <input type="text" id="new-guindaste-val" placeholder="Ex: LIEBHERR 04" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none" />
+                    <button type="button" onclick="confirmNewCatalogItem('guindaste')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
+                    <button type="button" onclick="cancelNewCatalogItem('guindaste')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+                <div class="sm:col-span-4">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Função no período</label>
+                  <select id="cfg-funcaoEquipe-select" onchange="onCatalogSelectChange('funcaoEquipe')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                  <div id="new-funcaoEquipe-box" class="hidden mt-1.5 flex gap-1.5">
+                    <input type="text" id="new-funcaoEquipe-val" placeholder="Ex: CHEFE, BALANÇA..." class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none" />
+                    <button type="button" onclick="confirmNewCatalogItem('funcaoEquipe')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
+                    <button type="button" onclick="cancelNewCatalogItem('funcaoEquipe')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
+                  </div>
+                </div>
+
+                <div class="sm:col-span-6">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Conferente</label>
+                  <select id="cfg-equipe-select" onchange="onCatalogSelectChange('equipe')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                  <div id="new-equipe-box" class="hidden mt-1.5 flex gap-1.5">
+                    <input type="text" id="new-equipe-val" placeholder="Nome do Conferente" class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none" />
+                    <button type="button" onclick="confirmNewCatalogItem('equipe')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
+                    <button type="button" onclick="cancelNewCatalogItem('equipe')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
+                  </div>
+                </div>
+
+                <div class="sm:col-span-2 sm:pt-5">
+                  <button type="button" id="btn-add-equipe" onclick="addEquipeMember()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 px-3 rounded-lg transition">
                     + Adicionar
                   </button>
                 </div>
               </div>
 
-              <div id="cfg-equipe-list" class="flex flex-wrap gap-1.5 bg-white border border-dashed border-slate-300 rounded-lg p-2.5 min-h-[48px] items-center"></div>
+              <div id="cfg-equipe-list" class="flex flex-wrap gap-1.5 bg-white border border-dashed border-slate-300 rounded-lg p-2.5 min-h-[44px] items-center"></div>
             </div>
           </div>
         </div>
 
-        <!-- BLOCO 2: CABEÇALHO FIXO (LOTE, TERNO, PORÃO) -->
+        <!-- BLOCO 2: CABEÇALHO FIXO (LOTE, PORÃO, TIPO) -->
         <div id="header-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 transition">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div class="flex flex-wrap items-center gap-2">
@@ -396,14 +411,10 @@
           </div>
 
           <div id="header-fields" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-            <div class="sm:col-span-6">
+            <div class="sm:col-span-5">
               <label class="block text-xs font-semibold text-slate-600 mb-1">Lote Padrão do Período</label>
               <select id="cfg-lote-select" onchange="onCfgLoteSelectChange()" class="hidden w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-sky-700 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 mb-1"></select>
               <input type="text" id="cfg-lote" placeholder="Ex: 3774" oninput="saveShiftConfig(); syncDefaultLote(true);" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-sky-700 uppercase bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-            </div>
-            <div class="sm:col-span-3">
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Terno</label>
-              <input type="text" id="cfg-terno" placeholder="Ex: 2" oninput="saveShiftConfig()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
             </div>
             <div class="sm:col-span-3">
               <label class="block text-xs font-semibold text-slate-600 mb-1">Porão</label>
@@ -422,6 +433,15 @@
                 <option value="Porão 12">Porão 12</option>
               </select>
             </div>
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo</label>
+              <select id="cfg-tipoCarga-select" onchange="onCatalogSelectChange('tipoCarga')" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+              <div id="new-tipoCarga-box" class="hidden mt-1.5 flex gap-1.5">
+                <input type="text" id="new-tipoCarga-val" placeholder="Ex: FARDOS, SACARIA..." class="flex-1 rounded-lg border border-sky-400 px-2.5 py-1.5 text-xs font-bold uppercase bg-white focus:outline-none" />
+                <button type="button" onclick="confirmNewCatalogItem('tipoCarga')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Salvar</button>
+                <button type="button" onclick="cancelNewCatalogItem('tipoCarga')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2 py-1.5 rounded-lg">✕</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -429,7 +449,10 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div id="cais-form-card" class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
             <h2 class="font-bold text-slate-900 text-base mb-1">Registrar Viagem no Cais</h2>
-            <p class="text-xs text-slate-500 mb-4">Zero contato com o motorista: digite apenas placa e quantidade.</p>
+            <p class="text-xs text-slate-500 mb-3">Zero contato com o motorista: digite apenas placa e quantidade.</p>
+            <div id="cais-no-equipe-banner" class="hidden mb-3 bg-amber-50 border border-amber-300 text-amber-900 rounded-xl p-2.5 text-xs font-semibold">
+              Cadastre ao menos 1 conferente na <strong>Equipe de Trabalho</strong> do Terno selecionado para liberar a emissão de guias.
+            </div>
 
             <form id="form-create-guia" onsubmit="createGuia(event)" class="space-y-4">
               <div>
@@ -980,10 +1003,10 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-3 gap-3">
           <div>
             <label class="block font-bold text-slate-600 mb-1">Porão</label>
-            <select id="edit-porao" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium">
+            <select id="edit-porao" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white">
               <option value="Porão 1">Porão 1</option>
               <option value="Porão 2">Porão 2</option>
               <option value="Porão 3">Porão 3</option>
@@ -1000,7 +1023,22 @@
           </div>
           <div>
             <label class="block font-bold text-slate-600 mb-1">Terno</label>
-            <input type="text" id="edit-terno" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <select id="edit-terno" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white">
+              <option value="1">Terno 1</option>
+              <option value="2">Terno 2</option>
+              <option value="3">Terno 3</option>
+              <option value="4">Terno 4</option>
+              <option value="5">Terno 5</option>
+              <option value="6">Terno 6</option>
+              <option value="7">Terno 7</option>
+              <option value="8">Terno 8</option>
+              <option value="9">Terno 9</option>
+              <option value="10">Terno 10</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Tipo</label>
+            <select id="edit-tipo-carga" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium bg-white"></select>
           </div>
         </div>
 
@@ -1110,7 +1148,9 @@
     let stateParalisacoes = [];
     let stateUsers = [];
     const DEFAULT_FUNCOES_EQUIPE = ['CHEFE', 'BALANÇA', 'CONFERENTE DE CAIS'];
-    let stateCatalogs = { carga: [], operador: [], guindaste: [], equipe: [], funcaoEquipe: [...DEFAULT_FUNCOES_EQUIPE] };
+    const DEFAULT_TIPOS_CARGA = ['BIG BAG', 'PALLET'];
+    let stateCatalogs = { carga: [], operador: [], guindaste: [], equipe: [], funcaoEquipe: [...DEFAULT_FUNCOES_EQUIPE], tipoCarga: [...DEFAULT_TIPOS_CARGA] };
+    let localTipoCarga = 'BIG BAG';
     let pendingEquipeFuncao = '';
     let pendingEquipeNome = '';
     let statePeriodosMeta = {}; // key -> { opId, data, periodo, carga, operador, guindaste, equipe, observacoes }
@@ -1362,12 +1402,21 @@
         }
       }
 
+      const hasEquipe = hasActiveEquipe();
+      const canEmitGuia = canCreate && hasEquipe;
+      const noEquipeBanner = document.getElementById('cais-no-equipe-banner');
+      if (noEquipeBanner) {
+        const tVal = getActiveTerno();
+        noEquipeBanner.innerHTML = `Cadastre ao menos 1 conferente na <strong>Equipe de Trabalho do Terno ${tVal}</strong> para liberar a emissão de guias.`;
+        noEquipeBanner.classList.toggle('hidden', !(canCreate && !hasEquipe));
+      }
+
       const formCard = document.getElementById('cais-form-card');
-      if (formCard) formCard.classList.toggle('opacity-60', !canCreate);
+      if (formCard) formCard.classList.toggle('opacity-60', !canEmitGuia);
       document.querySelectorAll('#form-create-guia input, #form-create-guia select, #form-create-guia button').forEach(el => {
-        el.disabled = !canCreate;
+        el.disabled = !canEmitGuia;
       });
-      if (canCreate) onVarreduraToggle();
+      if (canEmitGuia) onVarreduraToggle();
 
       const formPar = document.getElementById('form-paralisacao');
       if (formPar) formPar.classList.toggle('hidden', !canCreate);
@@ -1401,7 +1450,8 @@
           operador: Array.isArray(d.operador) ? d.operador : [],
           guindaste: Array.isArray(d.guindaste) ? d.guindaste : [],
           equipe: Array.isArray(d.equipe) ? d.equipe : [],
-          funcaoEquipe: Array.isArray(d.funcaoEquipe) && d.funcaoEquipe.length > 0 ? d.funcaoEquipe : [...DEFAULT_FUNCOES_EQUIPE]
+          funcaoEquipe: Array.isArray(d.funcaoEquipe) && d.funcaoEquipe.length > 0 ? d.funcaoEquipe : [...DEFAULT_FUNCOES_EQUIPE],
+          tipoCarga: Array.isArray(d.tipoCarga) && d.tipoCarga.length > 0 ? d.tipoCarga : [...DEFAULT_TIPOS_CARGA]
         };
         renderCatalogSelects();
       }));
@@ -1411,6 +1461,7 @@
         snap.docs.forEach(d => { map[d.id] = d.data(); });
         statePeriodosMeta = map;
         renderCatalogSelects();
+        applyCaisOperationLockUI();
         renderReport();
       }));
 
@@ -1437,10 +1488,27 @@
       }
     }
 
-    // ==================== CATÁLOGOS E METADADOS DO PERÍODO ====================
+    // ==================== CATÁLOGOS E METADADOS DO PERÍODO / TERNO ====================
+    function normalizeTernoVal(val) {
+      if (!val) return '1';
+      return String(val).replace(/^TERNO\s*/i, '').trim() || '1';
+    }
+
+    function getActiveTerno() {
+      const el = document.getElementById('cfg-terno');
+      return normalizeTernoVal(el ? el.value : '1');
+    }
+
     function makePeriodMetaKey(opId, data, periodo) {
       if (!opId || !data || !periodo) return '';
       return `${opId}__${data}__${periodo.replace(/[^0-9]/g, '')}`;
+    }
+
+    function makeTernoMetaKey(opId, data, periodo, terno) {
+      const base = makePeriodMetaKey(opId, data, periodo);
+      if (!base) return '';
+      const t = normalizeTernoVal(terno).replace(/[^A-Za-z0-9]/g, '');
+      return `${base}__T${t}`;
     }
 
     function getActivePeriodMeta() {
@@ -1452,6 +1520,20 @@
       return key ? (statePeriodosMeta[key] || {}) : {};
     }
 
+    function getTernoMeta(opId, data, periodo, terno) {
+      const tKey = makeTernoMetaKey(opId, data, periodo, terno);
+      return tKey ? (statePeriodosMeta[tKey] || {}) : {};
+    }
+
+    function getActiveTernoMeta() {
+      return getTernoMeta(
+        getActiveOpId(),
+        document.getElementById('cfg-data').value,
+        document.getElementById('cfg-periodo').value,
+        getActiveTerno()
+      );
+    }
+
     function getMetaEquipeMembros(meta) {
       if (!meta) return [];
       if (Array.isArray(meta.equipeMembros)) return meta.equipeMembros;
@@ -1459,23 +1541,42 @@
       return [];
     }
 
+    function hasActiveEquipe() {
+      return getMetaEquipeMembros(getActiveTernoMeta()).length > 0;
+    }
+
+    function onTernoChange() {
+      const pill = document.getElementById('terno-active-pill');
+      if (pill) pill.textContent = `Terno ${getActiveTerno()}`;
+      saveShiftConfig();
+      renderCatalogSelects();
+      applyCaisOperationLockUI();
+    }
+
     function renderCatalogSelects() {
-      const meta = getActivePeriodMeta();
+      const periodMeta = getActivePeriodMeta();
+      const ternoMeta = getActiveTernoMeta();
       const editable = canEditCais() && !isActiveOpClosed();
 
-      const simpleFields = [
-        { key: 'carga', placeholder: 'Selecionar carga...' },
-        { key: 'operador', placeholder: 'Selecionar operador...' },
-        { key: 'guindaste', placeholder: 'Selecionar guindaste...' }
+      const pill = document.getElementById('terno-active-pill');
+      if (pill) pill.textContent = `Terno ${getActiveTerno()}`;
+
+      // Empresa / Operador fica no nível compartilhado do período (Navio & Turno)
+      // Carga e Guindaste ficam isolados por Terno
+      const metaFields = [
+        { key: 'operador', placeholder: 'Selecionar operador...', value: periodMeta.operador || '' },
+        { key: 'carga', placeholder: 'Selecionar carga...', value: ternoMeta.carga || '' },
+        { key: 'guindaste', placeholder: 'Selecionar guindaste...', value: ternoMeta.guindaste || '' },
+        { key: 'tipoCarga', placeholder: 'Selecionar tipo...', value: localTipoCarga || 'BIG BAG' }
       ];
 
-      simpleFields.forEach(f => {
+      metaFields.forEach(f => {
         const sel = document.getElementById(`cfg-${f.key}-select`);
         if (!sel) return;
         const list = stateCatalogs[f.key] || [];
-        const curVal = meta[f.key] || '';
+        const curVal = f.value;
 
-        let opts = `<option value="">${f.placeholder}</option>`;
+        let opts = f.key === 'tipoCarga' ? '' : `<option value="">${f.placeholder}</option>`;
         list.forEach(item => { opts += `<option value="${item}">${item}</option>`; });
         if (curVal && !list.includes(curVal)) opts += `<option value="${curVal}">${curVal}</option>`;
         if (editable) opts += `<option value="__NEW__">+ Cadastrar novo...</option>`;
@@ -1513,12 +1614,13 @@
     function renderEquipePeriodList() {
       const box = document.getElementById('cfg-equipe-list');
       if (!box) return;
-      const meta = getActivePeriodMeta();
+      const terno = getActiveTerno();
+      const meta = getActiveTernoMeta();
       const membros = getMetaEquipeMembros(meta);
       const editable = canEditCais() && !headerLocked && !isActiveOpClosed();
 
       if (membros.length === 0) {
-        box.innerHTML = '<span class="text-xs text-slate-400">Nenhum conferente adicionado à equipe deste período.</span>';
+        box.innerHTML = `<span class="text-xs text-amber-700 font-medium">Nenhum conferente adicionado à equipe do Terno ${terno} neste período.</span>`;
         return;
       }
 
@@ -1542,13 +1644,14 @@
       const opId = getActiveOpId();
       const data = document.getElementById('cfg-data').value;
       const periodo = document.getElementById('cfg-periodo').value;
-      const key = makePeriodMetaKey(opId, data, periodo);
+      const terno = getActiveTerno();
+      const key = makeTernoMetaKey(opId, data, periodo, terno);
       if (!key) { showToast('Selecione um navio antes de montar a equipe.'); return; }
 
       const meta = statePeriodosMeta[key] || {};
       const membros = [...getMetaEquipeMembros(meta)];
       if (membros.some(m => m.funcao === funcao && m.nome === nome)) {
-        showToast('Este conferente já está listado com esta função neste período.');
+        showToast('Este conferente já está listado com esta função neste terno.');
         return;
       }
       membros.push({ funcao, nome });
@@ -1557,6 +1660,7 @@
         opId,
         data,
         periodo,
+        terno,
         equipeMembros: membros,
         updatedAt: new Date().toISOString()
       }, { merge: true });
@@ -1564,7 +1668,8 @@
       pendingEquipeFuncao = '';
       pendingEquipeNome = '';
       renderCatalogSelects();
-      showToast(`${funcao}: ${nome} adicionado à equipe do período!`);
+      applyCaisOperationLockUI();
+      showToast(`${funcao}: ${nome} adicionado ao Terno ${terno}!`);
     }
 
     async function removeEquipeMember(idx) {
@@ -1572,7 +1677,8 @@
       const opId = getActiveOpId();
       const data = document.getElementById('cfg-data').value;
       const periodo = document.getElementById('cfg-periodo').value;
-      const key = makePeriodMetaKey(opId, data, periodo);
+      const terno = getActiveTerno();
+      const key = makeTernoMetaKey(opId, data, periodo, terno);
       if (!key) return;
 
       const meta = statePeriodosMeta[key] || {};
@@ -1583,6 +1689,7 @@
         opId,
         data,
         periodo,
+        terno,
         equipeMembros: membros,
         equipe: '',
         updatedAt: new Date().toISOString()
@@ -1595,16 +1702,18 @@
       const opId = getActiveOpId();
       const data = document.getElementById('cfg-data').value;
       const periodo = document.getElementById('cfg-periodo').value;
-      const key = makePeriodMetaKey(opId, data, periodo);
+      const terno = getActiveTerno();
+
+      const isTernoField = ['carga', 'guindaste'].includes(field);
+      const key = isTernoField
+        ? makeTernoMetaKey(opId, data, periodo, terno)
+        : makePeriodMetaKey(opId, data, periodo);
       if (!key) { showToast('Selecione um navio antes de preencher.'); return; }
 
-      await db.collection('periodos_meta').doc(key).set({
-        opId,
-        data,
-        periodo,
-        [field]: value,
-        updatedAt: new Date().toISOString()
-      }, { merge: true });
+      const payload = { opId, data, periodo, [field]: value, updatedAt: new Date().toISOString() };
+      if (isTernoField) payload.terno = terno;
+
+      await db.collection('periodos_meta').doc(key).set(payload, { merge: true });
     }
 
     function onCatalogSelectChange(field) {
@@ -1621,6 +1730,9 @@
           pendingEquipeFuncao = sel.value;
         } else if (field === 'equipe') {
           pendingEquipeNome = sel.value;
+        } else if (field === 'tipoCarga') {
+          localTipoCarga = sel.value || 'BIG BAG';
+          saveShiftConfig();
         } else {
           savePeriodMetaField(field, sel.value);
         }
@@ -1645,9 +1757,14 @@
         pendingEquipeNome = val;
         renderCatalogSelects();
         showToast(`Conferente "${val}" cadastrado! Clique em + Adicionar para incluir na equipe.`);
+      } else if (field === 'tipoCarga') {
+        localTipoCarga = val;
+        saveShiftConfig();
+        renderCatalogSelects();
+        showToast(`Tipo "${val}" cadastrado e selecionado!`);
       } else {
         await savePeriodMetaField(field, val);
-        showToast(`"${val}" cadastrado e selecionado para este período!`);
+        showToast(`"${val}" cadastrado e selecionado!`);
       }
     }
 
@@ -1659,6 +1776,7 @@
     function onShiftHeaderTimeChange() {
       saveShiftConfig();
       renderCatalogSelects();
+      applyCaisOperationLockUI();
     }
 
     // ==================== PAINEL ADMIN ====================
@@ -2115,8 +2233,9 @@
       document.getElementById('cfg-data').value = nowShift.data;
       document.getElementById('cfg-periodo').value = nowShift.periodo;
       document.getElementById('cfg-porao').value = cfg.porao || 'Porão 1';
-      document.getElementById('cfg-terno').value = cfg.terno || '';
+      document.getElementById('cfg-terno').value = normalizeTernoVal(cfg.terno || '1');
       document.getElementById('cfg-lote').value = cfg.lote || '';
+      localTipoCarga = cfg.tipoCarga || 'BIG BAG';
 
       document.getElementById('cais-filter-data').value = nowShift.data;
       document.getElementById('cais-filter-periodo').value = nowShift.periodo;
@@ -2128,8 +2247,9 @@
       const cfg = {
         opId: getActiveOpId(),
         porao: document.getElementById('cfg-porao').value,
-        terno: document.getElementById('cfg-terno').value,
-        lote: document.getElementById('cfg-lote').value.toUpperCase()
+        terno: getActiveTerno(),
+        lote: document.getElementById('cfg-lote').value.toUpperCase(),
+        tipoCarga: localTipoCarga || 'BIG BAG'
       };
       localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(cfg));
       renderLoteSelectors();
@@ -2352,6 +2472,7 @@
       const activeOp = getActiveOp();
       if (!activeOp) { showToast('Cadastre o nome do navio no cabeçalho antes de emitir.'); return; }
       if (isOpClosed(activeOp)) { showToast('Esta operação já está encerrada.'); return; }
+      if (!hasActiveEquipe()) { showToast(`Cadastre a Equipe de Trabalho do Terno ${getActiveTerno()} antes de emitir guias.`); return; }
 
       const isVarredura = document.getElementById('inp-varredura').checked;
       if (!isVarredura) syncDefaultLote();
@@ -2378,6 +2499,10 @@
       const nextSeq = maxSeq + 1;
       const id = `IMB-${String(nextSeq).padStart(3, '0')}`;
 
+      const ternoAtivo = getActiveTerno();
+      const ternoMeta = getActiveTernoMeta();
+      const tipoCarga = localTipoCarga || 'BIG BAG';
+
       const newGuia = {
         id,
         seq: nextSeq,
@@ -2386,7 +2511,10 @@
         navio: activeOp.navio,
         viagemNavio: activeOp.id,
         porao: document.getElementById('cfg-porao').value,
-        terno: document.getElementById('cfg-terno').value || 'N/I',
+        terno: ternoAtivo,
+        tipoCarga,
+        carga: ternoMeta.carga || '',
+        guindaste: ternoMeta.guindaste || '',
         lote,
         placa,
         qtd,
@@ -2436,7 +2564,25 @@
       document.getElementById('edit-navio').value = g.navio;
       document.getElementById('edit-viagem').value = g.viagemNavio;
       document.getElementById('edit-porao').value = g.porao;
-      document.getElementById('edit-terno').value = g.terno;
+
+      const editTernoSel = document.getElementById('edit-terno');
+      const normTerno = normalizeTernoVal(g.terno);
+      const hasTernoOpt = Array.from(editTernoSel.options).some(o => o.value === normTerno);
+      if (!hasTernoOpt && g.terno) {
+        const opt = document.createElement('option');
+        opt.value = normTerno;
+        opt.textContent = `Terno ${normTerno}`;
+        editTernoSel.appendChild(opt);
+      }
+      editTernoSel.value = normTerno;
+
+      const editTipoSel = document.getElementById('edit-tipo-carga');
+      const tipoList = stateCatalogs.tipoCarga || DEFAULT_TIPOS_CARGA;
+      const curTipo = g.tipoCarga || 'BIG BAG';
+      const tiposMerged = Array.from(new Set([...tipoList, curTipo]));
+      editTipoSel.innerHTML = tiposMerged.map(t => `<option value="${t}">${t}</option>`).join('');
+      editTipoSel.value = curTipo;
+
       document.getElementById('edit-data').value = g.data;
       document.getElementById('edit-periodo').value = g.periodo;
       onEditVarreduraToggle();
@@ -2464,7 +2610,8 @@
         isVarredura: isVar,
         lote: newLote,
         porao: document.getElementById('edit-porao').value,
-        terno: document.getElementById('edit-terno').value.trim() || 'N/I',
+        terno: normalizeTernoVal(document.getElementById('edit-terno').value),
+        tipoCarga: document.getElementById('edit-tipo-carga').value || 'BIG BAG',
         data: document.getElementById('edit-data').value,
         periodo: document.getElementById('edit-periodo').value
       };
@@ -2559,7 +2706,7 @@
               <div class="text-lg font-extrabold tracking-widest mt-0.5">${g.placa}</div>
             </div>
             <div class="${isVar ? 'bg-amber-50 border border-amber-300' : 'bg-sky-50 border border-sky-200'} rounded-xl p-3">
-              <div class="text-[10px] uppercase tracking-wider ${isVar ? 'text-amber-800' : 'text-sky-700'} font-semibold">${isVar ? 'Tipo' : 'Big Bags'}</div>
+              <div class="text-[10px] uppercase tracking-wider ${isVar ? 'text-amber-800' : 'text-sky-700'} font-semibold">${isVar ? 'Tipo' : (g.tipoCarga || 'BIG BAG')}</div>
               <div class="text-lg font-extrabold ${isVar ? 'text-amber-900' : 'text-sky-900'} mt-0.5">${isVar ? 'VARREDURA' : g.qtd}</div>
             </div>
             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
@@ -2673,7 +2820,7 @@
               <div class="font-bold text-sm text-slate-900">
                 ${isVar
                   ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300">VARREDURA</span> <span class="text-xs font-normal text-slate-500">(Não contabilizada)</span>`
-                  : `${g.qtd} Big Bags <span class="text-slate-400 font-normal">•</span> <span class="text-sky-700">Lote ${g.lote}</span>`
+                  : `${g.qtd} ${g.tipoCarga || 'BIG BAG'} <span class="text-slate-400 font-normal">•</span> <span class="text-sky-700">Lote ${g.lote}</span>`
                 }
               </div>
               <div class="text-[11px] text-slate-500">${g.id} • ${g.navio} (${g.viagemNavio}) • ${g.porao} • Terno ${g.terno} • Cais: ${g.horaCais}</div>
@@ -3019,14 +3166,22 @@
       const prevGuias = allOpGuias.filter(g => isBeforeShift(g.data, g.periodo, fData, fPer));
       const parList = getFilteredReportParalisacoes();
 
-      const buildGroup = (keyFn) => {
+      const getGuiaGuindaste = (g) => {
+        if (g.guindaste) return g.guindaste;
+        const tm = getTernoMeta(selectedOpId, g.data, g.periodo, g.terno);
+        if (tm && tm.guindaste) return tm.guindaste;
+        const pm = statePeriodosMeta[makePeriodMetaKey(selectedOpId, g.data, g.periodo)];
+        return (pm && pm.guindaste) || 'NÃO INFORMADO';
+      };
+
+      const buildGroup = (curArr, prevArr, keyFn) => {
         const map = {};
-        prevGuias.forEach(g => {
+        prevArr.forEach(g => {
           const k = keyFn(g);
           if (!map[k]) map[k] = { per: 0, ant: 0 };
           map[k].ant += g.qtd;
         });
-        curGuias.forEach(g => {
+        curArr.forEach(g => {
           const k = keyFn(g);
           if (!map[k]) map[k] = { per: 0, ant: 0 };
           map[k].per += g.qtd;
@@ -3039,12 +3194,14 @@
         }));
       };
 
-      const rowsPorao = buildGroup(g => g.porao || 'N/I');
-      const rowsTerno = buildGroup(g => `Terno ${g.terno || 'N/I'}`);
-      const rowsEquip = buildGroup(g => {
-        const mk = makePeriodMetaKey(selectedOpId, g.data, g.periodo);
-        return (statePeriodosMeta[mk] && statePeriodosMeta[mk].guindaste) || 'NÃO INFORMADO';
-      });
+      // Apenas porões e ternos efetivamente operados (com guias emitidas)
+      const operatedPoroesCur = Array.from(new Set(curGuias.map(g => g.porao || 'N/I'))).sort();
+      const operatedTernosCur = Array.from(new Set(curGuias.map(g => normalizeTernoVal(g.terno)))).sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
+
+      const rowsPorao = buildGroup(curGuias, prevGuias, g => g.porao || 'N/I');
+      const rowsTerno = buildGroup(curGuias, prevGuias, g => `Terno ${normalizeTernoVal(g.terno)}`);
+      const rowsEquip = buildGroup(curGuias, prevGuias, getGuiaGuindaste);
+      const rowsTipo = buildGroup(curGuias, prevGuias, g => g.tipoCarga || 'BIG BAG');
 
       const renderGroupTable = (title, colLabel, rows) => {
         const totPer = rows.reduce((s, r) => s + r.per, 0);
@@ -3058,9 +3215,9 @@
                 <thead>
                   <tr class="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
                     <th class="py-2 px-3">${colLabel}</th>
-                    <th class="py-2 px-3 text-right">Período (Bags)</th>
-                    <th class="py-2 px-3 text-right">Anterior (Bags)</th>
-                    <th class="py-2 px-3 text-right">Acumulado (Bags)</th>
+                    <th class="py-2 px-3 text-right">Período</th>
+                    <th class="py-2 px-3 text-right">Anterior</th>
+                    <th class="py-2 px-3 text-right">Acumulado</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -3088,19 +3245,108 @@
         `;
       };
 
-      const totalBagsPer = curGuias.reduce((s, g) => s + g.qtd, 0);
+      // Performance Unificada
+      const totalPerGeral = curGuias.reduce((s, g) => s + g.qtd, 0);
+      const totalAntGeral = prevGuias.reduce((s, g) => s + g.qtd, 0);
+      const totalAcumGeral = totalPerGeral + totalAntGeral;
       const uniquePlates = new Set(curGuias.map(g => g.placa)).size;
-      const avgBagsPerTrip = curGuias.length > 0 ? Math.round(totalBagsPer / curGuias.length) : 0;
+      const avgBagsPerTrip = curGuias.length > 0 ? Math.round(totalPerGeral / curGuias.length) : 0;
       const hoursSet = new Set(curGuias.map(g => (g.horaCais || '').split(':')[0]).filter(Boolean));
       const activeHours = hoursSet.size || (curGuias.length > 0 ? 1 : 0);
-      const avgBagsPerHour = activeHours > 0 ? Math.round(totalBagsPer / activeHours) : 0;
+      const avgBagsPerHour = activeHours > 0 ? Math.round(totalPerGeral / activeHours) : 0;
       const avgTripsPerHour = activeHours > 0 ? (curGuias.length / activeHours).toFixed(1) : '0';
       const totalParMin = parList.reduce((s, p) => s + (p.fim ? calcDurationMinutes(p.inicio, p.fim) : 0), 0);
+
+      // Detalhamento Separado por Terno (apenas ternos operados no período com guias emitidas)
+      const ternoBlocksHtml = operatedTernosCur.length === 0
+        ? '<p class="text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl p-4 text-center">Nenhum terno com guias emitidas neste período.</p>'
+        : operatedTernosCur.map(tNum => {
+            const tCurGuias = curGuias.filter(g => normalizeTernoVal(g.terno) === tNum);
+            const tPrevGuias = prevGuias.filter(g => normalizeTernoVal(g.terno) === tNum);
+            const tParList = parList.filter(p => normalizeTernoVal(p.terno) === tNum);
+            const tPoroesRows = buildGroup(tCurGuias, tPrevGuias, g => g.porao || 'N/I');
+
+            // Busca metadados do terno no período selecionado (ou agrega se fPer === 'ALL')
+            let tMeta = {};
+            let tEquipe = [];
+            if (fPer !== 'ALL') {
+              tMeta = getTernoMeta(selectedOpId, fData, fPer, tNum);
+              tEquipe = getMetaEquipeMembros(tMeta);
+            } else {
+              const shifts = ['01:00 - 07:00', '07:00 - 13:00', '13:00 - 19:00', '19:00 - 01:00'];
+              const seen = new Set();
+              shifts.forEach(sh => {
+                const m = getTernoMeta(selectedOpId, fData, sh, tNum);
+                if (m.carga && !tMeta.carga) tMeta.carga = m.carga;
+                if (m.guindaste && !tMeta.guindaste) tMeta.guindaste = m.guindaste;
+                getMetaEquipeMembros(m).forEach(mb => {
+                  const k = `${mb.funcao}|${mb.nome}`;
+                  if (!seen.has(k)) { seen.add(k); tEquipe.push(mb); }
+                });
+              });
+            }
+
+            const tCarga = tMeta.carga || (tCurGuias.find(g => g.carga)?.carga) || meta.carga || '-';
+            const tGuindaste = tMeta.guindaste || (tCurGuias.find(g => g.guindaste)?.guindaste) || meta.guindaste || '-';
+            const tTotalPer = tCurGuias.reduce((s, g) => s + g.qtd, 0);
+            const tUniquePlates = new Set(tCurGuias.map(g => g.placa)).size;
+            const tAvgTrip = tCurGuias.length > 0 ? Math.round(tTotalPer / tCurGuias.length) : 0;
+            const tParMin = tParList.reduce((s, p) => s + (p.fim ? calcDurationMinutes(p.inicio, p.fim) : 0), 0);
+
+            return `
+              <div class="border-2 border-slate-200 rounded-2xl p-4 bg-slate-50/50 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="bg-slate-900 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg">TERNO ${tNum}</span>
+                    <span class="text-xs text-slate-600"><strong>Carga:</strong> ${tCarga}</span>
+                    <span class="text-slate-300">•</span>
+                    <span class="text-xs text-slate-600"><strong>Guindaste:</strong> ${tGuindaste}</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                    <span class="bg-white border border-slate-200 px-2 py-0.5 rounded-md text-slate-700">${tCurGuias.length} viagens</span>
+                    <span class="bg-sky-100 text-sky-900 px-2 py-0.5 rounded-md">${tTotalPer} unid. no período</span>
+                    <span class="bg-white border border-slate-200 px-2 py-0.5 rounded-md text-slate-600">${tUniquePlates} veículos • média ${tAvgTrip}/viagem</span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div>
+                    ${renderGroupTable(`Produção Terno ${tNum} por Porão`, 'Porão', tPoroesRows)}
+                  </div>
+                  <div>
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">Equipe de Trabalho — Terno ${tNum}</h4>
+                    ${tEquipe.length === 0
+                      ? '<p class="text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl p-3 bg-white">Nenhuma equipe registrada para este terno.</p>'
+                      : `<div class="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+                          <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                              <tr class="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                                <th class="py-2 px-3 w-2/5">Função</th>
+                                <th class="py-2 px-3">Conferente</th>
+                              </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                              ${tEquipe.map(m => `
+                                <tr>
+                                  <td class="py-2 px-3 font-extrabold text-sky-800 uppercase">${m.funcao}</td>
+                                  <td class="py-2 px-3 font-bold text-slate-900">${m.nome}</td>
+                                </tr>
+                              `).join('')}
+                            </tbody>
+                          </table>
+                        </div>`
+                    }
+                    ${tParList.length > 0 ? `<div class="mt-2 text-[11px] font-bold text-amber-800">Paralisações do Terno ${tNum}: ${tParList.length} ocorrência(s) (${formatMinutes(tParMin)})</div>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
 
       box.innerHTML = `
         <div class="border-b-2 border-slate-900 pb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-700">Porto de Imbituba • Big Bags</div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-700">Porto de Imbituba • Controle Digital</div>
             <h2 class="text-xl font-extrabold text-slate-900">RELATÓRIO CONSOLIDADO DO PERÍODO</h2>
           </div>
           <div class="text-right text-xs text-slate-600">
@@ -3109,65 +3355,65 @@
           </div>
         </div>
 
+        <!-- CABEÇALHO GERAL DA OPERAÇÃO -->
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs">
           <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Navio</span><strong class="text-slate-900">${opObj.navio}</strong></div>
           <div><span class="text-slate-400 block text-[10px] uppercase font-bold">ID Viagem</span><strong class="text-indigo-700">${opObj.id}</strong></div>
-          <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Carga</span><strong class="text-slate-900">${meta.carga || '-'}</strong></div>
           <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Empresa / Operador</span><strong class="text-slate-900">${meta.operador || '-'}</strong></div>
-          <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Guindaste</span><strong class="text-slate-900">${meta.guindaste || '-'}</strong></div>
+          <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Ternos Operados</span><strong class="text-sky-800">${operatedTernosCur.length > 0 ? operatedTernosCur.map(t => 'Terno ' + t).join(', ') : 'Nenhum'}</strong></div>
+          <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Porões Operados</span><strong class="text-sky-800">${operatedPoroesCur.length > 0 ? operatedPoroesCur.join(', ') : 'Nenhum'}</strong></div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          ${renderGroupTable('Resultado por Porão', 'Porão', rowsPorao)}
-          ${renderGroupTable('Resultado por Terno', 'Terno', rowsTerno)}
-        </div>
+        <!-- RESUMO GERAL UNIFICADO (SOMANDO TERNOS E PORÕES OPERADOS) -->
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-900">1. Consolidado Unificado / Geral (Ternos & Porões Operados)</h3>
+            <span class="text-[11px] font-semibold text-slate-500">Considera apenas ternos e porões com guias emitidas</span>
+          </div>
 
-        ${renderGroupTable('Resultado por Equipamento (Guindaste)', 'Guindaste / Equipamento', rowsEquip)}
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="border border-sky-200 rounded-xl p-3 bg-sky-50"><div class="text-2xl font-extrabold text-sky-800">${totalPerGeral}</div><div class="text-[11px] font-semibold text-sky-700">Total Geral no Período</div></div>
+            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50"><div class="text-2xl font-extrabold text-slate-700">${totalAntGeral}</div><div class="text-[11px] font-semibold text-slate-500">Total Anterior</div></div>
+            <div class="border border-slate-900 rounded-xl p-3 bg-slate-900 text-white"><div class="text-2xl font-extrabold">${totalAcumGeral}</div><div class="text-[11px] font-semibold text-slate-300">Total Acumulado</div></div>
+          </div>
 
-        <div>
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">Equipe de Trabalho</h3>
-          ${(() => {
-            const equipeList = getMetaEquipeMembros(meta);
-            if (equipeList.length === 0) {
-              return '<p class="text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl p-3">Nenhuma equipe registrada neste período.</p>';
-            }
-            return `
-              <div class="overflow-x-auto border border-slate-200 rounded-xl">
-                <table class="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr class="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                      <th class="py-2 px-3 w-1/3">Função</th>
-                      <th class="py-2 px-3">Conferente</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100">
-                    ${equipeList.map(m => `
-                      <tr>
-                        <td class="py-2 px-3 font-extrabold text-sky-800 uppercase">${m.funcao}</td>
-                        <td class="py-2 px-3 font-bold text-slate-900">${m.nome}</td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
-            `;
-          })()}
-        </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            ${renderGroupTable('Resultado Geral por Porão (Operados)', 'Porão', rowsPorao)}
+            ${renderGroupTable('Resultado Geral por Terno (Operados)', 'Terno', rowsTerno)}
+          </div>
 
-        <div>
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">Performance do Período</h3>
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
-            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50"><div class="text-2xl font-extrabold text-slate-900">${uniquePlates}</div><div class="text-[11px] font-semibold text-slate-500">Veículos Únicos</div></div>
-            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50"><div class="text-2xl font-extrabold text-slate-900">${curGuias.length}</div><div class="text-[11px] font-semibold text-slate-500">Total de Viagens</div></div>
-            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50"><div class="text-2xl font-extrabold text-sky-700">${avgBagsPerTrip}</div><div class="text-[11px] font-semibold text-slate-500">Média Bags / Viagem</div></div>
-            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50"><div class="text-2xl font-extrabold text-sky-700">${avgBagsPerHour}</div><div class="text-[11px] font-semibold text-slate-500">Média Bags / Hora</div></div>
-            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50"><div class="text-2xl font-extrabold text-emerald-700">${avgTripsPerHour}</div><div class="text-[11px] font-semibold text-slate-500">Média Viagens / Hora</div></div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            ${renderGroupTable('Resultado Geral por Equipamento (Guindaste)', 'Guindaste / Equipamento', rowsEquip)}
+            ${renderGroupTable('Resultado Geral por Tipo de Carga', 'Tipo', rowsTipo)}
+          </div>
+
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">Performance Unificada do Período</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+              <div class="border border-slate-200 rounded-xl p-3 bg-slate-50"><div class="text-2xl font-extrabold text-slate-900">${uniquePlates}</div><div class="text-[11px] font-semibold text-slate-500">Veículos Únicos</div></div>
+              <div class="border border-slate-200 rounded-xl p-3 bg-slate-50"><div class="text-2xl font-extrabold text-slate-900">${curGuias.length}</div><div class="text-[11px] font-semibold text-slate-500">Total de Viagens</div></div>
+              <div class="border border-slate-200 rounded-xl p-3 bg-slate-50"><div class="text-2xl font-extrabold text-sky-700">${avgBagsPerTrip}</div><div class="text-[11px] font-semibold text-slate-500">Média Unid. / Viagem</div></div>
+              <div class="border border-slate-200 rounded-xl p-3 bg-slate-50"><div class="text-2xl font-extrabold text-sky-700">${avgBagsPerHour}</div><div class="text-[11px] font-semibold text-slate-500">Média Unid. / Hora</div></div>
+              <div class="border border-slate-200 rounded-xl p-3 bg-slate-50"><div class="text-2xl font-extrabold text-emerald-700">${avgTripsPerHour}</div><div class="text-[11px] font-semibold text-slate-500">Média Viagens / Hora</div></div>
+            </div>
           </div>
         </div>
 
-        <div>
+        <!-- DETALHAMENTO SEPARADO POR TERNO -->
+        <div class="space-y-4 pt-2 border-t-2 border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-900">2. Detalhamento Separado por Terno</h3>
+            <span class="text-[11px] font-semibold text-slate-500">${operatedTernosCur.length} terno(s) operado(s) no período</span>
+          </div>
+          <div class="space-y-4">
+            ${ternoBlocksHtml}
+          </div>
+        </div>
+
+        <!-- PARALISAÇÕES GERAIS -->
+        <div class="pt-2 border-t border-slate-200">
           <div class="flex items-center justify-between mb-2">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Paralisações do Período</h3>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">3. Paralisações Gerais do Período</h3>
             <span class="text-xs font-bold text-amber-800">Total parado: ${formatMinutes(totalParMin)}</span>
           </div>
           ${parList.length === 0
@@ -3187,7 +3433,7 @@
                   <tbody class="divide-y divide-slate-100">
                     ${parList.map(p => `
                       <tr>
-                        <td class="py-2 px-3 font-semibold">${p.terno}</td>
+                        <td class="py-2 px-3 font-semibold">Terno ${normalizeTernoVal(p.terno)}</td>
                         <td class="py-2 px-3">${p.porao}</td>
                         <td class="py-2 px-3 font-medium text-slate-800">${p.motivo}</td>
                         <td class="py-2 px-3 font-bold">${p.inicio}</td>
@@ -3763,11 +4009,11 @@
     function exportCSV() {
       const list = getFilteredReportGuias();
       if (list.length === 0) { showToast('Não há dados no relatório atual para exportar.'); return; }
-      const headers = ['ID', 'Navio', 'ID_Operacao', 'Data', 'Periodo', 'Porao', 'Terno', 'Lote', 'Varredura', 'Placa', 'Qtd_Cais', 'Qtd_Gate', 'Qtd_Destino', 'Conferente', 'Hora_Cais', 'Hora_Gate', 'Agente_Gate', 'Hora_Destino', 'Recebedor_Destino', 'Status', 'Obs'];
+      const headers = ['ID', 'Navio', 'ID_Operacao', 'Data', 'Periodo', 'Porao', 'Terno', 'Tipo', 'Lote', 'Varredura', 'Placa', 'Qtd_Cais', 'Qtd_Gate', 'Qtd_Destino', 'Conferente', 'Hora_Cais', 'Hora_Gate', 'Agente_Gate', 'Hora_Destino', 'Recebedor_Destino', 'Status', 'Obs'];
       const rows = list.map(g => {
         const isVar = isVarreduraGuia(g);
         return [
-          g.id, g.navio, g.viagemNavio || '', g.data, g.periodo, g.porao, g.terno, g.lote, isVar ? 'SIM' : 'NAO', g.placa,
+          g.id, g.navio, g.viagemNavio || '', g.data, g.periodo, g.porao, g.terno, g.tipoCarga || 'BIG BAG', g.lote, isVar ? 'SIM' : 'NAO', g.placa,
           isVar ? 0 : g.qtd, isVar ? 0 : (g.qtdGate ?? ''), isVar ? 0 : (g.qtdRecebida ?? ''),
           g.conferenteNome || '', g.horaCais, g.horaGate ?? '', g.agenteGate ?? '',
           g.horaDestino ?? '', g.recebedorDestino ?? '', hasDivergence(g) ? 'DIVERGENCIA' : g.status, `"${(g.obsDestino || '').replace(/"/g, '""')}"`
