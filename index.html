@@ -941,6 +941,87 @@
             </table>
           </div>
         </div>
+
+        <!-- MONITORAMENTO DE ACESSOS (DESCARGA BAGS) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-bold text-slate-900 text-base">📊 Monitoramento de Acessos (Descarga Bags)</h2>
+              <p id="admin-acessos-sub" class="text-xs text-slate-500">Sessões, tempo estimado de uso, ações e dispositivos registrados na coleção bags_acessos.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="admin-acessos-periodo" onchange="renderAcessosAdminBags()" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold bg-white">
+                <option value="7">Últimos 7 dias</option>
+                <option value="30" selected>Últimos 30 dias</option>
+                <option value="90">Últimos 90 dias</option>
+                <option value="all">Todo o período</option>
+              </select>
+              <button type="button" onclick="carregarAcessosAdminBags()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">🔄 Atualizar</button>
+            </div>
+          </div>
+
+          <div id="admin-acessos-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div class="text-[11px] font-bold text-slate-500 uppercase">Acessos</div>
+              <div class="text-xl font-extrabold text-slate-900 mt-0.5">—</div>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div class="text-[11px] font-bold text-slate-500 uppercase">Usuários Únicos</div>
+              <div class="text-xl font-extrabold text-slate-900 mt-0.5">—</div>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div class="text-[11px] font-bold text-slate-500 uppercase">Tempo Total Est.</div>
+              <div class="text-xl font-extrabold text-slate-900 mt-0.5">—</div>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div class="text-[11px] font-bold text-slate-500 uppercase">Ações Registradas</div>
+              <div class="text-xl font-extrabold text-slate-900 mt-0.5">—</div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">👥 Resumo por Usuário</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b-2 border-slate-200 text-slate-500 uppercase bg-slate-50">
+                    <th class="py-2 px-3">Usuário</th>
+                    <th class="py-2 px-3">Função</th>
+                    <th class="py-2 px-3 text-right">Acessos</th>
+                    <th class="py-2 px-3">Último Acesso</th>
+                    <th class="py-2 px-3 text-right">Tempo Est.</th>
+                    <th class="py-2 px-3 text-right">Ações</th>
+                    <th class="py-2 px-3">Dispositivo</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-acessos-resumo-tbody" class="divide-y divide-slate-100">
+                  <tr><td colspan="7" class="py-4 text-center text-slate-400">Clique em Atualizar ou abra o Painel Admin para carregar.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">📋 Histórico Detalhado de Sessões</h3>
+            <div class="overflow-x-auto max-h-96 overflow-y-auto border border-slate-100 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="sticky top-0 bg-slate-50">
+                  <tr class="border-b-2 border-slate-200 text-slate-500 uppercase">
+                    <th class="py-2 px-3">Início</th>
+                    <th class="py-2 px-3">Usuário</th>
+                    <th class="py-2 px-3">Função</th>
+                    <th class="py-2 px-3 text-right">Duração</th>
+                    <th class="py-2 px-3 text-right">Ações</th>
+                    <th class="py-2 px-3">Dispositivo</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-acessos-hist-tbody" class="divide-y divide-slate-100">
+                  <tr><td colspan="6" class="py-4 text-center text-slate-400">Nenhuma sessão carregada ainda.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </section>
 
     </main>
@@ -1292,6 +1373,7 @@
 
     async function handleLogout() {
       clearRealtimeListeners();
+      await encerrarSessaoAcessoBags();
       currentUserProfile = null;
       await auth.signOut();
     }
@@ -1308,6 +1390,7 @@
       document.getElementById('auth-loading').classList.add('hidden');
 
       if (!user) {
+        pararTimerSessaoAcessoBags();
         document.getElementById('auth-screen').classList.remove('hidden');
         document.getElementById('pending-screen').classList.add('hidden');
         document.getElementById('app-shell').classList.add('hidden');
@@ -1319,6 +1402,7 @@
         currentUserProfile = doc.data();
 
         if (currentUserProfile.status !== 'APROVADO') {
+          pararTimerSessaoAcessoBags();
           document.getElementById('auth-screen').classList.add('hidden');
           document.getElementById('app-shell').classList.add('hidden');
           document.getElementById('pending-screen').classList.remove('hidden');
@@ -1345,6 +1429,7 @@
 
         applyRolePermissionsUI();
         startDataListeners();
+        iniciarSessaoAcessoBags(user, currentUserProfile);
       });
       unsubs.push(unsubProfile);
     });
@@ -1818,6 +1903,7 @@
             <td class="py-2.5 px-3 text-right space-x-1.5">
               ${!isSelf && u.status !== 'APROVADO' ? `<button onclick="adminUpdateUser('${u.uid}', { status: 'APROVADO' })" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1 rounded-lg">Aprovar</button>` : ''}
               ${!isSelf && u.status !== 'BLOQUEADO' ? `<button onclick="adminUpdateUser('${u.uid}', { status: 'BLOQUEADO' })" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1 rounded-lg">Bloquear</button>` : ''}
+              ${!isSelf ? `<button onclick="adminDeleteUser('${u.uid}')" class="bg-slate-100 hover:bg-rose-100 text-rose-700 font-bold px-2.5 py-1 rounded-lg" title="Apagar usuário">🗑️ Apagar</button>` : ''}
             </td>
           </tr>
         `;
@@ -1827,6 +1913,270 @@
     async function adminUpdateUser(uid, data) {
       await db.collection('users').doc(uid).update(data);
       showToast('Usuário atualizado!');
+    }
+
+    async function adminDeleteUser(uid) {
+      if (!isAdmin()) return;
+      if (currentUserProfile && uid === currentUserProfile.uid) {
+        showToast('Você não pode apagar seu próprio usuário administrador.');
+        return;
+      }
+      const u = stateUsers.find(x => x.uid === uid);
+      const label = u ? `${u.nome || 'Sem nome'} (${u.email || uid})` : uid;
+      if (!confirm(`Apagar permanentemente o cadastro de "${label}"?\n\nO usuário perderá imediatamente o acesso ao sistema.`)) return;
+      try {
+        await db.collection('users').doc(uid).delete();
+        showToast('Usuário apagado com sucesso!');
+      } catch (err) {
+        showToast('Erro ao apagar usuário: ' + (err.message || err));
+      }
+    }
+
+    // ==================== MONITORAMENTO DE ACESSOS (bags_acessos) ====================
+    let bagsSessaoDocId = null;
+    let bagsSessaoUid = null;
+    let bagsSessaoInicioMs = 0;
+    let bagsSessaoAcoes = 0;
+    let bagsSessaoTimer = null;
+    let stateAcessosBagsAdmin = [];
+
+    function escBagsHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function detectarDispositivoBags() {
+      const ua = navigator.userAgent || '';
+      if (/iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) return 'Tablet';
+      if (/Mobi|Android|iPhone|iPod|Windows Phone/i.test(ua)) return 'Celular';
+      return 'Desktop';
+    }
+
+    function pararTimerSessaoAcessoBags() {
+      if (bagsSessaoTimer) {
+        clearInterval(bagsSessaoTimer);
+        bagsSessaoTimer = null;
+      }
+      bagsSessaoDocId = null;
+      bagsSessaoUid = null;
+      bagsSessaoInicioMs = 0;
+      bagsSessaoAcoes = 0;
+    }
+
+    async function iniciarSessaoAcessoBags(user, profile) {
+      if (!user || !profile || !user.uid) return;
+      if (bagsSessaoDocId && bagsSessaoUid === user.uid) return; // já iniciada nesta sessão
+      pararTimerSessaoAcessoBags();
+
+      const agora = new Date();
+      const inicioIso = agora.toISOString();
+      bagsSessaoUid = user.uid;
+      bagsSessaoInicioMs = agora.getTime();
+      bagsSessaoAcoes = 0;
+
+      try {
+        const docRef = await db.collection('bags_acessos').add({
+          uid: user.uid,
+          email: profile.email || user.email || '',
+          nome: profile.nome || '',
+          funcao: profile.funcao || '',
+          inicio_iso: inicioIso,
+          ultimo_ping_iso: inicioIso,
+          duracao_min: 1,
+          acoes: 0,
+          dispositivo: detectarDispositivoBags(),
+          user_agent: (navigator.userAgent || '').slice(0, 180)
+        });
+        bagsSessaoDocId = docRef.id;
+        bagsSessaoTimer = setInterval(() => {
+          atualizarPingSessaoBags();
+        }, 120000); // heartbeat a cada 2 minutos
+      } catch (err) {
+        console.warn('Falha ao registrar sessão bags_acessos:', err.message || err);
+      }
+    }
+
+    async function atualizarPingSessaoBags() {
+      if (!bagsSessaoDocId || !bagsSessaoUid) return;
+      const agoraMs = Date.now();
+      const durMin = Math.max(1, Math.round((agoraMs - bagsSessaoInicioMs) / 60000));
+      try {
+        await db.collection('bags_acessos').doc(bagsSessaoDocId).update({
+          uid: bagsSessaoUid,
+          ultimo_ping_iso: new Date(agoraMs).toISOString(),
+          duracao_min: durMin,
+          acoes: bagsSessaoAcoes
+        });
+      } catch (_) {}
+    }
+
+    async function encerrarSessaoAcessoBags() {
+      if (bagsSessaoDocId) {
+        await atualizarPingSessaoBags();
+      }
+      pararTimerSessaoAcessoBags();
+    }
+
+    function registrarAcaoSessaoBags() {
+      if (!bagsSessaoDocId) return;
+      bagsSessaoAcoes += 1;
+    }
+
+    document.addEventListener('submit', () => registrarAcaoSessaoBags(), true);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') atualizarPingSessaoBags();
+    });
+
+    function fmtDataHoraBagsBR(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (isNaN(d)) return String(iso);
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yy = d.getFullYear();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${dd}/${mm}/${yy} ${hh}:${mi}`;
+    }
+
+    function fmtDuracaoMinBags(mins) {
+      const m = Math.max(0, Math.round(Number(mins) || 0));
+      if (m < 60) return `${m} min`;
+      const h = Math.floor(m / 60);
+      const r = m % 60;
+      return r > 0 ? `${h}h ${String(r).padStart(2, '0')}m` : `${h}h`;
+    }
+
+    async function carregarAcessosAdminBags() {
+      if (!isAdmin()) return;
+      const sub = document.getElementById('admin-acessos-sub');
+      if (sub) sub.textContent = 'Carregando acessos registrados em bags_acessos...';
+      try {
+        const snap = await db.collection('bags_acessos')
+          .orderBy('inicio_iso', 'desc')
+          .limit(500)
+          .get();
+        stateAcessosBagsAdmin = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (sub) sub.textContent = `${stateAcessosBagsAdmin.length} sessão(ões) carregada(s) da coleção bags_acessos.`;
+        renderAcessosAdminBags();
+      } catch (err) {
+        if (sub) sub.textContent = 'Erro ao carregar acessos: ' + (err.message || err);
+        console.warn('Erro ao carregar bags_acessos:', err);
+      }
+    }
+
+    function renderAcessosAdminBags() {
+      const kpiBox = document.getElementById('admin-acessos-kpis');
+      const tbResumo = document.getElementById('admin-acessos-resumo-tbody');
+      const tbHist = document.getElementById('admin-acessos-hist-tbody');
+      const selPer = document.getElementById('admin-acessos-periodo');
+      if (!kpiBox || !tbResumo || !tbHist) return;
+
+      const diasVal = selPer ? selPer.value : '30';
+      const agoraMs = Date.now();
+      const limiteMs = diasVal === 'all' ? 0 : (agoraMs - Number(diasVal) * 86400000);
+
+      const filtrados = stateAcessosBagsAdmin.filter(a => {
+        if (!limiteMs) return true;
+        const ms = new Date(a.inicio_iso || 0).getTime();
+        return !isNaN(ms) && ms >= limiteMs;
+      });
+
+      const usuariosMap = new Map();
+      let totalMin = 0;
+      let totalAcoes = 0;
+
+      filtrados.forEach(a => {
+        const key = a.uid || a.email || 'desconhecido';
+        const dur = Math.max(1, Number(a.duracao_min) || 1);
+        const ac = Number(a.acoes) || 0;
+        totalMin += dur;
+        totalAcoes += ac;
+
+        if (!usuariosMap.has(key)) {
+          usuariosMap.set(key, {
+            nome: a.nome || a.email || 'Sem nome',
+            email: a.email || '',
+            funcao: a.funcao || '',
+            acessos: 0,
+            ultimoIso: a.inicio_iso || '',
+            tempoMin: 0,
+            acoes: 0,
+            dispositivo: a.dispositivo || '—'
+          });
+        }
+        const u = usuariosMap.get(key);
+        u.acessos += 1;
+        u.tempoMin += dur;
+        u.acoes += ac;
+        if (String(a.inicio_iso || '') > String(u.ultimoIso || '')) {
+          u.ultimoIso = a.inicio_iso || '';
+          u.dispositivo = a.dispositivo || u.dispositivo;
+          if (a.funcao) u.funcao = a.funcao;
+          if (a.nome) u.nome = a.nome;
+        }
+      });
+
+      kpiBox.innerHTML = `
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <div class="text-[11px] font-bold text-slate-500 uppercase">Acessos</div>
+          <div class="text-xl font-extrabold text-slate-900 mt-0.5">${filtrados.length}</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <div class="text-[11px] font-bold text-slate-500 uppercase">Usuários Únicos</div>
+          <div class="text-xl font-extrabold text-sky-700 mt-0.5">${usuariosMap.size}</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <div class="text-[11px] font-bold text-slate-500 uppercase">Tempo Total Est.</div>
+          <div class="text-xl font-extrabold text-emerald-700 mt-0.5">${fmtDuracaoMinBags(totalMin)}</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <div class="text-[11px] font-bold text-slate-500 uppercase">Ações Registradas</div>
+          <div class="text-xl font-extrabold text-indigo-700 mt-0.5">${totalAcoes}</div>
+        </div>
+      `;
+
+      const ranking = Array.from(usuariosMap.values()).sort((a, b) => (b.acessos - a.acessos) || String(b.ultimoIso).localeCompare(String(a.ultimoIso)));
+      if (ranking.length === 0) {
+        tbResumo.innerHTML = '<tr><td colspan="7" class="py-4 text-center text-slate-400">Nenhum acesso registrado neste período.</td></tr>';
+      } else {
+        tbResumo.innerHTML = ranking.map(u => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3">
+              <div class="font-bold text-slate-900">${escBagsHtml(u.nome)}</div>
+              <div class="text-[11px] text-slate-500">${escBagsHtml(u.email)}</div>
+            </td>
+            <td class="py-2 px-3 text-slate-700 font-semibold">${escBagsHtml(roleLabel(u.funcao))}</td>
+            <td class="py-2 px-3 text-right font-extrabold text-slate-900">${u.acessos}</td>
+            <td class="py-2 px-3 text-slate-700">${fmtDataHoraBagsBR(u.ultimoIso)}</td>
+            <td class="py-2 px-3 text-right text-slate-700">${fmtDuracaoMinBags(u.tempoMin)}</td>
+            <td class="py-2 px-3 text-right font-bold text-indigo-700">${u.acoes}</td>
+            <td class="py-2 px-3 text-slate-600">${escBagsHtml(u.dispositivo)}</td>
+          </tr>
+        `).join('');
+      }
+
+      if (filtrados.length === 0) {
+        tbHist.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-400">Nenhuma sessão encontrada neste período.</td></tr>';
+      } else {
+        tbHist.innerHTML = filtrados.slice(0, 150).map(a => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 text-slate-700 whitespace-nowrap">${fmtDataHoraBagsBR(a.inicio_iso)}</td>
+            <td class="py-2 px-3">
+              <span class="font-bold text-slate-900">${escBagsHtml(a.nome || '—')}</span>
+              <span class="text-[11px] text-slate-500 block">${escBagsHtml(a.email || '')}</span>
+            </td>
+            <td class="py-2 px-3 text-slate-700">${escBagsHtml(roleLabel(a.funcao))}</td>
+            <td class="py-2 px-3 text-right text-slate-700">${fmtDuracaoMinBags(a.duracao_min || 1)}</td>
+            <td class="py-2 px-3 text-right font-bold text-indigo-700">${Number(a.acoes) || 0}</td>
+            <td class="py-2 px-3 text-slate-600">${escBagsHtml(a.dispositivo || '—')}</td>
+          </tr>
+        `).join('');
+      }
     }
 
     // ==================== RELÓGIO, PERÍODO E DURAÇÃO ====================
@@ -3992,6 +4342,7 @@
         if (t === 'admin' && !isAdmin()) return;
         btn.className = (t === tab ? 'tab-active' : 'tab-inactive') + ' border rounded-xl px-3 py-2.5 text-left transition shadow-sm';
       });
+      if (tab === 'admin' && isAdmin()) carregarAcessosAdminBags();
       refreshAllViews();
     }
 
